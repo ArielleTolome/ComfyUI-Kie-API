@@ -23,3 +23,15 @@ Return concise instructions for image generation.
 Notes:
 - This README is ignored by the node.
 - If `{user_prompt}` is missing, the user prompt is appended at the end.
+
+## Available Templates
+
+### Image Prompts (`prompts/images/`)
+- `grid_visual_director.txt` - Grid Visual Director (Real Camera - Influencer Style)
+- `image_grid_storyboard.txt` - Image Grid Storyboard
+
+### Video Prompts (`prompts/videos/`)
+- `wan_i2v_grid_story_director.txt` - WAN 2.1/2.2 I2V Grid Story Director (v5)
+- `final_expense_ad_creative.txt` - Final Expense Ad Creative
+- `video_prompt_expander.txt` - Video Prompt Expander
+- `character_extraction_prompt.txt` - Character Extraction Prompt
