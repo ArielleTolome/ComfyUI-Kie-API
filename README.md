@@ -242,6 +242,7 @@ Related docs:
 - [`web/docs/KIE_Kling3_Motion_I2V_Spec.md`](web/docs/KIE_Kling3_Motion_I2V_Spec.md)
 
 ## Changelog
+- 2026-04-01: Performed monthly health check. Verified endpoints, audited parameters, reviewed experimental nodes, checked docs, and generated issues. Bumped version to 0.3.6.
 - 2026-03-13: Merged upstream Kling 3.0 motion-control, Grok Imagine nodes, and upload cache fix. Bumped version to 0.3.5.
 - 2026-03-12: Upstream: fixed stale media upload caching by forcing unique upload filenames per run.
 - 2026-03-12: Upstream: added Kling 3.0 Motion-Control node and spec docs.
