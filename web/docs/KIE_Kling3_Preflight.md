@@ -2,8 +2,6 @@
 
 Validate Kling 3.0 inputs and build the exact payload JSON without submitting a generation task.
 
-> Status: Experimental support node for Kling 3.0 development.
-
 ## Purpose
 - Catch wiring and formatting errors before expensive generation.
 - Preview exactly what would be sent to:

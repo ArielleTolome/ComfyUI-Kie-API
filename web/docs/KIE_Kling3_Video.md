@@ -2,7 +2,6 @@
 
 Generate Kling 3.0 videos in single-shot or multi-shot mode.
 
-> Status: Experimental (development pass). Not production-ready yet.
 > Credit Warning: Kling 3.0 can consume significant credits. Use `KIE Kling 3.0 Preflight` first.
 
 ## Inputs
