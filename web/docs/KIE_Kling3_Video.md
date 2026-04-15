@@ -76,3 +76,10 @@ Generate Kling 3.0 videos in single-shot or multi-shot mode.
 
 ## Output
 - `VIDEO`: SaveVideo-compatible ComfyUI video output.
+
+## Pricing
+- Standard: no-audio 14 credits ($0.07)/s; with audio 20 credits ($0.10)/s
+- Pro: no-audio 18 credits ($0.09)/s; with audio 27 credits ($0.135)/s
+- Motion Control: 20 credits ($0.10)/s for 720p; 27 credits ($0.135)/s for 1080p
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

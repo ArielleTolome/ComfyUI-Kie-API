@@ -15,3 +15,8 @@ Edit an input image (or batch of images) using Seedream 4.5.
 ### Helper behavior
 - Uploads up to 14 images and sends all uploaded URLs in `input.image_urls`.
 - If more than 14 images are provided, only the first 14 are used and a log message is emitted.
+
+## Pricing
+- 6.5 credits ($0.0325) per image
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

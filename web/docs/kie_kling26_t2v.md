@@ -42,3 +42,9 @@ Prompt:
 - Aspect ratio and duration must match the allowed enums.
 - Sound increases generation cost and may affect runtime.
 - This node uses internal defaults for polling/retries/timeouts (not exposed in the UI).
+
+## Pricing
+- HD Video (no-audio): 55 credits ($0.28) for 5s / 110 credits ($0.55) for 10s
+- HD Video (with audio): 110 credits ($0.55) for 5s / 220 credits ($1.10) for 10s
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

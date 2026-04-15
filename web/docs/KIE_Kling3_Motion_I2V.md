@@ -32,3 +32,10 @@ Generate a short video clip from a single reference image and a motion-driver vi
 - This node uses internal defaults for polling/retries/timeouts (not exposed in the UI).
 - If a job takes unusually long or fails, check https://kie.ai/logs.
 - Insufficient credits: Check remaining credits and top up your KIE account.
+
+## Pricing
+- Standard: no-audio 14 credits ($0.07)/s; with audio 20 credits ($0.10)/s
+- Pro: no-audio 18 credits ($0.09)/s; with audio 27 credits ($0.135)/s
+- Motion Control: 20 credits ($0.10)/s for 720p; 27 credits ($0.135)/s for 1080p
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

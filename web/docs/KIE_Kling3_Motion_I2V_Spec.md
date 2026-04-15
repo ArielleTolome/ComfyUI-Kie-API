@@ -169,3 +169,10 @@ The current implementation follows that low-risk path:
 5. documents the mode-value ambiguity and normalizes UI-facing values defensively
 
 The transport and node contract are materially the same as Kling 2.6 Motion-Control, so this ships as a straightforward sibling node rather than a new workflow shape.
+
+## Pricing
+- Standard: no-audio 14 credits ($0.07)/s; with audio 20 credits ($0.10)/s
+- Pro: no-audio 18 credits ($0.09)/s; with audio 27 credits ($0.135)/s
+- Motion Control: 20 credits ($0.10)/s for 720p; 27 credits ($0.135)/s for 1080p
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*
