@@ -86,7 +86,6 @@ This node pack currently includes the following nodes:
   - Supports optional first/last frame control and named element references.
   - In multi-shot mode, total duration is computed from shot durations (max 15s).
   - Optional `kling_data` input allows direct execution from preflight-validated payloads.
-  - **Experimental / development status:** not production-ready yet.
 - **Seedance V1 Pro (Fast) Image-to-Video**  
   Fast image-to-video generation optimized for quick iteration.
 - **Seedance 1.5 Pro Image-to-Video, Text-to-Video**  
@@ -242,6 +241,7 @@ Related docs:
 - [`web/docs/KIE_Kling3_Motion_I2V_Spec.md`](web/docs/KIE_Kling3_Motion_I2V_Spec.md)
 
 ## Changelog
+- 2026-04-15: Promoted Kling 3.0 to stable and removed experimental warnings.
 - 2026-03-13: Merged upstream Kling 3.0 motion-control, Grok Imagine nodes, and upload cache fix. Bumped version to 0.3.5.
 - 2026-03-12: Upstream: fixed stale media upload caching by forcing unique upload filenames per run.
 - 2026-03-12: Upstream: added Kling 3.0 Motion-Control node and spec docs.
