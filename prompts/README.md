@@ -23,3 +23,16 @@ Return concise instructions for image generation.
 Notes:
 - This README is ignored by the node.
 - If `{user_prompt}` is missing, the user prompt is appended at the end.
+
+## Available Templates
+
+### Images
+- **Character Consistency v1**: Preserves character identity.
+- **Grid Visual Director (Real Camera - Influencer Style)**: Designs shot plans, pose variation, camera logic for a grid narrative.
+- **Image Grid Storyboard (JSON)**: Generates structured JSON describing a grid of image prompts for a single campaign concept.
+- **Sora 2 Character Extraction**: Extracts character designs into a single concise sentence of stable traits.
+
+### Videos
+- **WAN 2.1/2.2 I2V Grid Story Director (v5)**: Converts a composite grid image and user directive into a cohesive visual storyboard of WAN-compatible I2V prompts.
+- **Final Expense Ad Creative**: Generates Final Expense insurance ad video scripts targeting seniors.
+- **Video Prompt Expander**: Expands a short concept description into a detailed, model-optimized video generation prompt for Kling/Sora 2.
