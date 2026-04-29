@@ -32,4 +32,3 @@
 - Do not make generation calls (image/video/audio) during automated testing as they consume credits
 
 **Known Experimental Nodes**
-- Kling 3.0 — marked experimental, not production-ready as of the last sync
