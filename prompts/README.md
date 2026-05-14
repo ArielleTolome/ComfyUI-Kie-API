@@ -23,3 +23,15 @@ Return concise instructions for image generation.
 Notes:
 - This README is ignored by the node.
 - If `{user_prompt}` is missing, the user prompt is appended at the end.
+
+## Available Templates
+
+### Images (`prompts/images/`)
+- `grid_visual_director.txt` - Designs a shot plan and editorial rhythm for a grid of images based on physical references.
+- `image_grid_storyboard.txt` - Outputs a structured JSON prompt grid describing different angles/variations of a single campaign concept.
+
+### Videos (`prompts/videos/`)
+- `wan_i2v_grid_story_director.txt` - Converts a composite grid image and directive into independent, cohesive WAN I2V prompts.
+- `final_expense_ad_creative.txt` - Generates emotionally resonant, compliance-aware video scripts for Final Expense ads targeting seniors.
+- `video_prompt_expander.txt` - Expands short concepts into rich, continuous-action prompts optimized for models like Kling and Sora 2.
+- `character_extraction_prompt.txt` - Extracts stable, defining physical character traits into a single concise sentence for consistent character generation.
