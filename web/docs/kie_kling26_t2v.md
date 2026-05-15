@@ -23,6 +23,10 @@ Generate a short video clip from a text prompt using the Kling 2.6 text-to-video
 
 ---
 
+## Pricing
+HD video 5s no-audio 55 credits ($0.28) / 10s no-audio 110 credits ($0.55);
+with audio: 5s 110 credits ($0.55) or 10s 220 credits ($1.10)
+
 ## Output
 
 - **VIDEO**

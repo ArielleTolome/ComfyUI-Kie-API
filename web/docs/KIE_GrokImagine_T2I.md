@@ -7,6 +7,9 @@ Generate one or more images from a text prompt using Grok Imagine.
 - `aspect_ratio` (COMBO, optional): `2:3`, `3:2`, `1:1`, `9:16`, `16:9` (default: `1:1`).
 - `log` (BOOLEAN, optional): Enable helper logging (default: `true`).
 
+## Pricing
+4 credits ($0.02) for 6 images (Standard) / 5 credits ($0.025) for 4 images (Quality)
+
 ## Outputs
 - `image` (IMAGE): ComfyUI image batch (BHWC float32, 0..1).
 - `task_id` (STRING): KIE task id from `createTask`, for chaining into Grok I2V.

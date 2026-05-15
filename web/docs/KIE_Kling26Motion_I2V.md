@@ -11,6 +11,10 @@ Generate a short video clip from a prompt, a single reference image, and a motio
 - mode (COMBO, default: 720p): Output resolution. Options: 720p, 1080p.
 - log (BOOLEAN, default: true): Enable KIE console logs.
 
+## Pricing
+HD video 5s no-audio 55 credits ($0.28) / 10s no-audio 110 credits ($0.55);
+with audio: 5s 110 credits ($0.55) or 10s 220 credits ($1.10)
+
 ## Outputs
 - video (VIDEO): ComfyUI VIDEO output referencing a temporary .mp4 file.
 

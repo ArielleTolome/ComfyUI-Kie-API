@@ -12,6 +12,9 @@ Generate an image from one or more input images using Flux 2 Pro or Flux 2 Flex.
 - **resolution** (COMBO, required): `1K`, `2K`
 - **log** (BOOLEAN, optional): Enable console logging.
 
+## Pricing
+5 credits (~$0.025) for 1K or 7 credits (~$0.035) for 2K / Max mode 14 credits (~$0.07) for 1K or 24 credits (~$0.12) for 2K
+
 ## Outputs
 - **IMAGE**: ComfyUI image tensor (BHWC, float32, 0–1)
 

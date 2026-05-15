@@ -40,6 +40,9 @@ Maximum reference image inputs: **14**.
 
 ---
 
+## Pricing
+8 credits ($0.04) for 1K, 12 credits ($0.06) for 2K, and 18 credits ($0.09) for 4K
+
 ## Outputs
 
 - **IMAGE**  

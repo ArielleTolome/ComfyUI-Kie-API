@@ -16,5 +16,8 @@ Generate a short video clip from an image and a prompt using Sora 2.
 - **retry_backoff_s**: Seconds to wait before retrying (default: 3.0).
 - **log**: Enable detailed logging to the ComfyUI console.
 
+## Pricing
+Price currently unavailable (Refer to kie.ai)
+
 ## Outputs
 - **VIDEO**: The generated video file.

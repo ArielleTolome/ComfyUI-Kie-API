@@ -24,6 +24,10 @@ ByteDance’s rapid Seedance V1 Pro image-to-video model.
 
 ---
 
+## Pricing
+720P: 16 credits ($0.08) for 5s / 36 credits ($0.18) for 10s
+1080P: 36 credits ($0.18) for 5s / 72 credits ($0.36) for 10s
+
 ## Outputs
 
 - **VIDEO**  

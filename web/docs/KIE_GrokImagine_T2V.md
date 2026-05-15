@@ -26,6 +26,10 @@ Generate a short video clip from a text prompt using the Grok Imagine text-to-vi
 
 ---
 
+## Pricing
+6s 480p: 10 credits ($0.05) | 720p: 20 credits ($0.10)
+10s 480p: 20 credits ($0.10) | 720p: 30 credits ($0.15)
+
 ## Output
 
 - **VIDEO**

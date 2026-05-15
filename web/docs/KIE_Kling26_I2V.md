@@ -10,6 +10,10 @@ Generate a short video clip from a single input image plus a text prompt using t
 - sound (BOOLEAN, default: false): Include audio in the output video.
 - log (BOOLEAN, default: true): Enable KIE console logs.
 
+## Pricing
+HD video 5s no-audio 55 credits ($0.28) / 10s no-audio 110 credits ($0.55);
+with audio: 5s 110 credits ($0.55) or 10s 220 credits ($1.10)
+
 ## Outputs
 - video (VIDEO): ComfyUI VIDEO output compatible with SaveVideo.
 

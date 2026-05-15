@@ -12,5 +12,8 @@ Removes watermarks from a publicly accessible Sora 2 video URL.
 - **retry_backoff_s**: Seconds to wait before retrying (default: 3.0).
 - **log**: Enable detailed logging to the ComfyUI console.
 
+## Pricing
+Price currently unavailable (Refer to kie.ai)
+
 ## Outputs
 - **VIDEO**: The generated video file.

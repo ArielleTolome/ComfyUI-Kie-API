@@ -11,6 +11,11 @@ Generate a short video clip from a single reference image and a motion-driver vi
 - mode (COMBO, default: 720p): Output resolution. Options: 720p, 1080p.
 - log (BOOLEAN, default: true): Enable KIE console logs.
 
+## Pricing
+Standard: no-audio 14 credits ($0.07)/s; with audio 20 credits ($0.1)/s;
+Pro: no-audio 18 credits ($0.09)/s; with audio 27 credits ($0.135)/s
+4K: no/with audio 67 credits ($0.335)/s
+
 ## Outputs
 - video (VIDEO): ComfyUI VIDEO output referencing a temporary .mp4 file.
 
