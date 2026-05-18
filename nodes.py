@@ -19,6 +19,12 @@ from .kie_api.nanobanana2 import (
     RESOLUTION_OPTIONS as NANOBANANA2_RESOLUTION_OPTIONS,
     run_nanobanana2_image_job,
 )
+from .kie_api.gpt_image2 import (
+    ASPECT_RATIO_OPTIONS as GPT_IMAGE2_ASPECT_RATIO_OPTIONS,
+    RESOLUTION_OPTIONS as GPT_IMAGE2_RESOLUTION_OPTIONS,
+    run_gpt_image2_image_to_image,
+    run_gpt_image2_text_to_image,
+)
 from .kie_api.seedream45_t2i import (
     ASPECT_RATIO_OPTIONS as SEEDREAM_ASPECT_RATIO_OPTIONS,
     QUALITY_OPTIONS as SEEDREAM_QUALITY_OPTIONS,
@@ -28,6 +34,17 @@ from .kie_api.seedream45_edit import (
     ASPECT_RATIO_OPTIONS as SEEDREAM_EDIT_ASPECT_RATIO_OPTIONS,
     QUALITY_OPTIONS as SEEDREAM_EDIT_QUALITY_OPTIONS,
     run_seedream45_edit,
+)
+from .kie_api.seedance2_video import (
+    DEFAULT_MODEL as SEEDANCE2_DEFAULT_MODEL,
+    MODEL_OPTIONS as SEEDANCE2_MODEL_OPTIONS,
+    ASPECT_RATIO_OPTIONS as SEEDANCE2_ASPECT_RATIO_OPTIONS,
+    DURATION_OPTIONS as SEEDANCE2_DURATION_OPTIONS,
+    RESOLUTION_OPTIONS as SEEDANCE2_RESOLUTION_OPTIONS,
+    preflight_seedance2_payload,
+    summarize_seedance2_payload,
+    run_seedance2_video,
+    run_seedance2_video_from_request,
 )
 from .kie_api.seedancev1pro_fast_i2v import KIE_SeedanceV1Pro_Fast_I2V
 from .kie_api.seedance15pro_i2v import KIE_Seedance15Pro_I2V
@@ -354,6 +371,142 @@ Outputs:
         return (image_tensor,)
 
 
+class KIE_GPTImage2_TextToImage:
+    HELP = """
+KIE GPT Image 2 (Text-to-Image)
+
+Generate an image from a text prompt using GPT Image 2.
+
+Inputs:
+- prompt: Text prompt (required, up to 20,000 chars)
+- aspect_ratio: auto, 1:1, 9:16, 16:9, 4:3, or 3:4
+- resolution: 1K, 2K, or 4K
+- poll_interval_s: Status check interval
+- timeout_s: Max wait time
+- log: Console logging on/off
+
+Outputs:
+- IMAGE: ComfyUI image tensor (BHWC float32 0-1)
+
+Notes:
+- KIE requires 1K resolution when aspect_ratio is auto.
+- KIE does not support 4K output with 1:1 aspect ratio.
+"""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True}),
+            },
+            "optional": {
+                "aspect_ratio": ("COMBO", {"options": GPT_IMAGE2_ASPECT_RATIO_OPTIONS, "default": "auto"}),
+                "resolution": ("COMBO", {"options": GPT_IMAGE2_RESOLUTION_OPTIONS, "default": "1K"}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+    FUNCTION = "generate"
+    CATEGORY = "kie/api"
+
+    def generate(
+        self,
+        prompt: str,
+        aspect_ratio: str = "auto",
+        resolution: str = "1K",
+        log: bool = True,
+        poll_interval_s: float = 10.0,
+        timeout_s: int = 300,
+        retry_on_fail: bool = True,
+        max_retries: int = 2,
+        retry_backoff_s: float = 3.0,
+    ):
+        image_tensor = run_gpt_image2_text_to_image(
+            prompt=prompt,
+            aspect_ratio=aspect_ratio,
+            resolution=resolution,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            max_retries=max_retries,
+            retry_backoff_s=retry_backoff_s,
+        )
+        return (image_tensor,)
+
+
+class KIE_GPTImage2_ImageToImage:
+    HELP = """
+KIE GPT Image 2 (Image-to-Image)
+
+Generate an edited or transformed image from a prompt and source images using GPT Image 2.
+
+Inputs:
+- prompt: Text prompt (required, up to 20,000 chars)
+- images: Source image batch (up to 16 images; all uploaded)
+- aspect_ratio: auto, 1:1, 9:16, 16:9, 4:3, or 3:4
+- resolution: 1K, 2K, or 4K
+- poll_interval_s: Status check interval
+- timeout_s: Max wait time
+- log: Console logging on/off
+
+Outputs:
+- IMAGE: ComfyUI image tensor (BHWC float32 0-1)
+
+Notes:
+- KIE requires 1K resolution when aspect_ratio is auto.
+- KIE does not support 4K output with 1:1 aspect ratio.
+"""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True}),
+                "images": ("IMAGE",),
+            },
+            "optional": {
+                "aspect_ratio": ("COMBO", {"options": GPT_IMAGE2_ASPECT_RATIO_OPTIONS, "default": "auto"}),
+                "resolution": ("COMBO", {"options": GPT_IMAGE2_RESOLUTION_OPTIONS, "default": "1K"}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+    FUNCTION = "generate"
+    CATEGORY = "kie/api"
+
+    def generate(
+        self,
+        prompt: str,
+        images: torch.Tensor,
+        aspect_ratio: str = "auto",
+        resolution: str = "1K",
+        log: bool = True,
+        poll_interval_s: float = 10.0,
+        timeout_s: int = 300,
+        retry_on_fail: bool = True,
+        max_retries: int = 2,
+        retry_backoff_s: float = 3.0,
+    ):
+        image_tensor = run_gpt_image2_image_to_image(
+            prompt=prompt,
+            images=images,
+            aspect_ratio=aspect_ratio,
+            resolution=resolution,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            max_retries=max_retries,
+            retry_backoff_s=retry_backoff_s,
+        )
+        return (image_tensor,)
+
+
 class KIE_Seedream45_TextToImage:
     HELP = """
 KIE Seedream 4.5 Text-To-Image
@@ -594,6 +747,223 @@ Outputs:
                     raise
                 _log(log, f"Retrying (attempt {attempt + 1}/{attempts}) after {backoff}s")
                 time.sleep(backoff)
+
+
+class KIE_Seedance2_Video:
+    HELP = """
+KIE Seedance 2.0 (Video)
+
+Generate a video with Seedance 2.0 using one of four supported scenarios:
+- text-to-video
+- first-frame image-to-video
+- first+last-frame image-to-video
+- multimodal reference-to-video
+
+Inputs:
+- model: `bytedance/seedance-2-fast` or `bytedance/seedance-2`
+- prompt: Required prompt text
+- first_frame / last_frame: Optional frame controls (mutually exclusive with reference media)
+- reference_images: Optional reference image batch
+- reference_video: Optional reference video
+- reference_audio: Optional reference audio
+- generate_audio: Ask the endpoint to create audio
+- return_last_frame: Ask the endpoint to include the last frame artifact
+- aspect_ratio / resolution / duration / web_search
+- seedance_data: Optional validated payload from Seedance 2.0 Preflight
+- log: Console logging on/off
+
+Rules:
+- last_frame requires first_frame
+- first_frame/last_frame can be combined with reference media
+- selected model is passed through directly to KIE
+"""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": ("COMBO", {"options": SEEDANCE2_MODEL_OPTIONS, "default": SEEDANCE2_DEFAULT_MODEL}),
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+            },
+            "optional": {
+                "first_frame": ("IMAGE",),
+                "last_frame": ("IMAGE",),
+                "reference_images": ("IMAGE",),
+                "reference_video": ("VIDEO",),
+                "reference_audio": ("AUDIO",),
+                "generate_audio": ("BOOLEAN", {"default": False}),
+                "return_last_frame": ("BOOLEAN", {"default": False}),
+                "aspect_ratio": ("COMBO", {"options": SEEDANCE2_ASPECT_RATIO_OPTIONS, "default": "16:9"}),
+                "resolution": ("COMBO", {"options": SEEDANCE2_RESOLUTION_OPTIONS, "default": "720p"}),
+                "duration": ("COMBO", {"options": SEEDANCE2_DURATION_OPTIONS, "default": "15"}),
+                "web_search": ("BOOLEAN", {"default": False}),
+                "seedance_data": ("KIE_SEEDANCE2_REQUEST",),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+    FUNCTION = "generate"
+    CATEGORY = "kie/api"
+
+    def generate(
+        self,
+        model: str,
+        prompt: str,
+        first_frame: torch.Tensor | None = None,
+        last_frame: torch.Tensor | None = None,
+        reference_images: torch.Tensor | None = None,
+        reference_video: object | None = None,
+        reference_audio: object | None = None,
+        generate_audio: bool = False,
+        return_last_frame: bool = False,
+        aspect_ratio: str = "16:9",
+        resolution: str = "720p",
+        duration: str = "15",
+        web_search: bool = False,
+        seedance_data: dict | None = None,
+        log: bool = True,
+        poll_interval_s: float = 10.0,
+        timeout_s: int = 2000,
+    ):
+        if seedance_data is not None:
+            video_output = run_seedance2_video_from_request(
+                payload=seedance_data,
+                poll_interval_s=poll_interval_s,
+                timeout_s=timeout_s,
+                log=log,
+            )
+            return (video_output,)
+
+        video_output = run_seedance2_video(
+            model=model,
+            prompt=prompt,
+            first_frame=first_frame,
+            last_frame=last_frame,
+            reference_images=reference_images,
+            reference_video=reference_video,
+            reference_audio=reference_audio,
+            generate_audio=generate_audio,
+            return_last_frame=return_last_frame,
+            aspect_ratio=aspect_ratio,
+            resolution=resolution,
+            duration=duration,
+            web_search=web_search,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+        )
+        return (video_output,)
+
+
+class KIE_Seedance2_Preflight:
+    HELP = """
+KIE Seedance 2.0 Preflight
+
+Validate Seedance 2.0 inputs, upload media, and build the exact createTask payload
+without submitting a generation task.
+
+Use this node before expensive Seedance 2.0 runs.
+
+Outputs:
+- KIE_SEEDANCE2_REQUEST: validated payload object for chaining into KIE Seedance 2.0 (Video)
+- STRING: payload_json
+- STRING: notes
+"""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": ("COMBO", {"options": SEEDANCE2_MODEL_OPTIONS, "default": SEEDANCE2_DEFAULT_MODEL}),
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+            },
+            "optional": {
+                "first_frame": ("IMAGE",),
+                "last_frame": ("IMAGE",),
+                "reference_images": ("IMAGE",),
+                "reference_video": ("VIDEO",),
+                "reference_audio": ("AUDIO",),
+                "generate_audio": ("BOOLEAN", {"default": False}),
+                "return_last_frame": ("BOOLEAN", {"default": False}),
+                "aspect_ratio": ("COMBO", {"options": SEEDANCE2_ASPECT_RATIO_OPTIONS, "default": "16:9"}),
+                "resolution": ("COMBO", {"options": SEEDANCE2_RESOLUTION_OPTIONS, "default": "720p"}),
+                "duration": ("COMBO", {"options": SEEDANCE2_DURATION_OPTIONS, "default": "15"}),
+                "web_search": ("BOOLEAN", {"default": False}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    RETURN_TYPES = ("KIE_SEEDANCE2_REQUEST", "STRING", "STRING")
+    RETURN_NAMES = ("seedance_data", "payload_json", "notes")
+    FUNCTION = "preflight"
+    CATEGORY = "kie/helpers"
+
+    def preflight(
+        self,
+        model: str,
+        prompt: str,
+        first_frame: torch.Tensor | None = None,
+        last_frame: torch.Tensor | None = None,
+        reference_images: torch.Tensor | None = None,
+        reference_video: object | None = None,
+        reference_audio: object | None = None,
+        generate_audio: bool = False,
+        return_last_frame: bool = False,
+        aspect_ratio: str = "16:9",
+        resolution: str = "720p",
+        duration: str = "15",
+        web_search: bool = False,
+        log: bool = True,
+    ):
+        payload = preflight_seedance2_payload(
+            model=model,
+            prompt=prompt,
+            first_frame=first_frame,
+            last_frame=last_frame,
+            reference_images=reference_images,
+            reference_video=reference_video,
+            reference_audio=reference_audio,
+            generate_audio=generate_audio,
+            return_last_frame=return_last_frame,
+            aspect_ratio=aspect_ratio,
+            resolution=resolution,
+            duration=duration,
+            web_search=web_search,
+            log=log,
+        )
+        payload_input = payload.get("input", {})
+        summary = summarize_seedance2_payload(payload)
+
+        notes_lines = [
+            "VALID: Seedance 2.0 preflight checks passed.",
+            "No createTask call was made.",
+            f"Model: {summary['model']}",
+            f"Scenario: {summary['scenario']}",
+            f"Aspect ratio: {payload_input.get('aspect_ratio')}",
+            f"Resolution: {payload_input.get('resolution')}",
+            f"Duration sent: {payload_input.get('duration')}s",
+            f"Generate audio: {bool(payload_input.get('generate_audio', False))}",
+            f"Return last frame: {bool(payload_input.get('return_last_frame', False))}",
+            f"Web search: {bool(payload_input.get('web_search', False))}",
+            f"First frame present: {summary['has_first_frame']}",
+            f"Last frame present: {summary['has_last_frame']}",
+            "Payload fields: " + ", ".join(summary["fields_present"]),
+            f"Reference image count: {summary['reference_image_count']}",
+            f"Reference video count: {summary['reference_video_count']}",
+            f"Reference audio count: {summary['reference_audio_count']}",
+            "Temporal slot note: first_frame_url and last_frame_url are dedicated control slots, not part of @ImageN ordering.",
+            "Prompt alias note: @ImageN / @VideoN / @AudioN mapping is inferred from upload order and is not API-verified.",
+        ]
+
+        if summary["reference_image_aliases"]:
+            notes_lines.append("Reference image aliases: " + ", ".join(summary["reference_image_aliases"]))
+        if summary["reference_video_aliases"]:
+            notes_lines.append("Reference video aliases: " + ", ".join(summary["reference_video_aliases"]))
+        if summary["reference_audio_aliases"]:
+            notes_lines.append("Reference audio aliases: " + ", ".join(summary["reference_audio_aliases"]))
+        return (payload, json.dumps(payload, indent=2, ensure_ascii=False), "\n".join(notes_lines))
 
 
 class KIE_Kling25_I2V_Pro:
@@ -1432,7 +1802,7 @@ Outputs:
                 "prompt": ("STRING", {"multiline": True, "default": ""}),
             },
             "optional": {
-                "multi_shot_text": ("STRING", {"multiline": True, "default": cls.SHOTS_TEXT_PLACEHOLDER}),
+                "shots_text": ("STRING", {"multiline": True, "default": cls.SHOTS_TEXT_PLACEHOLDER}),
                 "first_frame": ("IMAGE",),
                 "last_frame": ("IMAGE",),
                 "sound": ("BOOLEAN", {"default": True}),
@@ -2630,15 +3000,24 @@ NODE_CLASS_MAPPINGS = {
     "KIE_GetRemainingCredits": KIE_GetRemainingCredits,
     "KIE_NanoBananaPro_Image": KIE_NanoBananaPro_Image,
     "KIE_NanoBanana2_Image": KIE_NanoBanana2_Image,
+    "KIE_GPTImage2_TextToImage": KIE_GPTImage2_TextToImage,
+    "KIE_GPTImage2_ImageToImage": KIE_GPTImage2_ImageToImage,
     "KIE_Seedream45_TextToImage": KIE_Seedream45_TextToImage,
     "KIE_Seedream45_Edit": KIE_Seedream45_Edit,
     "KIE_Seedream_Bytedance_TextToImage": KIE_Seedream_Bytedance_TextToImage,
+    "KIE_GrokImagine_T2I": KIE_GrokImagine_T2I,
+    "KIE_GrokImagine_I2I": KIE_GrokImagine_I2I,
+    "KIE_GrokImagine_T2V": KIE_GrokImagine_T2V,
+    "KIE_GrokImagine_I2V": KIE_GrokImagine_I2V,
     "KIE_SeedanceV1Pro_Fast_I2V": KIE_SeedanceV1Pro_Fast_I2V,
     "KIE_Seedance15Pro_I2V": KIE_Seedance15Pro_I2V,
+    "KIE_Seedance2_Video": KIE_Seedance2_Video,
+    "KIE_Seedance2_Preflight": KIE_Seedance2_Preflight,
     "KIE_Kling25_I2V_Pro": KIE_Kling25_I2V_Pro,
     "KIE_Kling26_I2V": KIE_Kling26_I2V,
     "KIE_Kling26_T2V": KIE_Kling26_T2V,
     "KIE_Kling26Motion_I2V": KIE_Kling26Motion_I2V,
+    "KIE_Kling3Motion_I2V": KIE_Kling3Motion_I2V,
     "KIE_KlingElements": KIE_KlingElements,
     "KIE_KlingElementsBatch": KIE_KlingElementsBatch,
     "KIE_Kling3_Video": KIE_Kling3_Video,
@@ -2656,28 +3035,41 @@ NODE_CLASS_MAPPINGS = {
     "KIE_Sora2_ImageToVideoStable": KIE_Sora2_ImageToVideoStable,
     "KIE_Sora2_CharactersPro": KIE_Sora2_CharactersPro,
     "KIE_Sora2_WatermarkRemover": KIE_Sora2_WatermarkRemover,
-    "KIE_GrokImagine_I2I": KIE_GrokImagine_I2I,
-    "KIE_GrokImagine_I2V": KIE_GrokImagine_I2V,
-    "KIE_GrokImagine_T2I": KIE_GrokImagine_T2I,
-    "KIE_GrokImagine_T2V": KIE_GrokImagine_T2V,
-    "KIE_Kling3Motion_I2V": KIE_Kling3Motion_I2V,
 }
+
 NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_GetRemainingCredits": "KIE Get Remaining Credits",
     "KIE_NanoBananaPro_Image": "KIE Nano Banana Pro (Image)",
     "KIE_NanoBanana2_Image": "Nano Banana 2",
+    "KIE_GPTImage2_TextToImage": "KIE GPT Image 2 (Text-to-Image)",
+    "KIE_GPTImage2_ImageToImage": "KIE GPT Image 2 (Image-to-Image)",
     "KIE_Seedream45_TextToImage": "KIE Seedream 4.5 Text-To-Image",
     "KIE_Seedream45_Edit": "KIE Seedream 4.5 Edit",
     "KIE_Seedream_Bytedance_TextToImage": "KIE Seedream 3.0 (bytedance) Text-To-Image",
+    "KIE_GrokImagine_T2I": "KIE Grok Imagine (T2I)",
+    "KIE_GrokImagine_I2I": "KIE Grok Imagine (I2I)",
+    "KIE_GrokImagine_T2V": "KIE Grok Imagine (T2V)",
+    "KIE_GrokImagine_I2V": "KIE Grok Imagine (I2V)",
     "KIE_SeedanceV1Pro_Fast_I2V": "KIE Seedance V1 Pro Fast (I2V)",
     "KIE_Seedance15Pro_I2V": "KIE Seedance 1.5 Pro (I2V/T2V)",
+    "KIE_Seedance2_Video": "KIE Seedance 2.0 (Video)",
+    "KIE_Seedance2_Preflight": "KIE Seedance 2.0 Preflight",
     "KIE_Kling25_I2V_Pro": "KIE Kling 2.5 I2V Pro",
     "KIE_Kling26_I2V": "KIE Kling 2.6 (I2V)",
     "KIE_Kling26_T2V": "KIE Kling 2.6 (T2V)",
     "KIE_Kling26Motion_I2V": "KIE Kling 2.6 Motion-Control (I2V)",
+    "KIE_Kling3Motion_I2V": "KIE Kling 3.0 Motion-Control (I2V)",
     "KIE_KlingElements": "KIE Kling Elements",
     "KIE_KlingElementsBatch": "KIE Kling Elements Batch",
     "KIE_Kling3_Video": "KIE Kling 3.0 (Video)",
+    "KIE_Kling3_Preflight": "KIE Kling 3.0 Preflight",
+    "KIE_Flux2_I2I": "KIE Flux 2 (Image-to-Image)",
+    "KIE_Gemini3Pro_LLM": "KIE Gemini (LLM) [Experimental]",
+    "KIE_Suno_Music_Basic": "KIE Suno Music (Basic)",
+    "KIE_Suno_Music_Advanced": "KIE Suno Music (Advanced)",
+    "KIE_GridSlice": "KIE Grid Slice",
+    "KIEParsePromptGridJSON": "KIE Parse Prompt Grid JSON (1..9)",
+    "KIE_SystemPrompt_Selector": "KIE System Prompt Selector",
     "KIE_Kling3_Preflight": "KIE Kling 3.0 Preflight",
     "KIE_Flux2_I2I": "KIE Flux 2 (Image-to-Image)",
     "KIE_Gemini3Pro_LLM": "KIE Gemini (LLM) [Experimental]",
@@ -2692,69 +3084,4 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_Sora2_ImageToVideoStable": "KIE Sora 2 Image-To-Video Stable",
     "KIE_Sora2_CharactersPro": "KIE Sora 2 Characters Pro",
     "KIE_Sora2_WatermarkRemover": "KIE Sora 2 Watermark Remover",
-    "KIE_GrokImagine_I2I": "KIE Grok Imagine (I2I)",
-    "KIE_GrokImagine_I2V": "KIE Grok Imagine (I2V)",
-    "KIE_GrokImagine_T2I": "KIE Grok Imagine (T2I)",
-    "KIE_GrokImagine_T2V": "KIE Grok Imagine (T2V)",
-    "KIE_Kling3Motion_I2V": "KIE Kling 3.0 Motion-Control (I2V)",
-}
-
-
-NODE_CLASS_MAPPINGS = {
-    "KIE_GetRemainingCredits": KIE_GetRemainingCredits,
-    "KIE_NanoBananaPro_Image": KIE_NanoBananaPro_Image,
-    "KIE_NanoBanana2_Image": KIE_NanoBanana2_Image,
-    "KIE_Seedream45_TextToImage": KIE_Seedream45_TextToImage,
-    "KIE_Seedream45_Edit": KIE_Seedream45_Edit,
-    "KIE_GrokImagine_T2I": KIE_GrokImagine_T2I,
-    "KIE_GrokImagine_I2I": KIE_GrokImagine_I2I,
-    "KIE_SeedanceV1Pro_Fast_I2V": KIE_SeedanceV1Pro_Fast_I2V,
-    "KIE_Seedance15Pro_I2V": KIE_Seedance15Pro_I2V,
-    "KIE_Kling25_I2V_Pro": KIE_Kling25_I2V_Pro,
-    "KIE_Kling26_I2V": KIE_Kling26_I2V,
-    "KIE_Kling26_T2V": KIE_Kling26_T2V,
-    "KIE_Kling26Motion_I2V": KIE_Kling26Motion_I2V,
-    "KIE_Kling3Motion_I2V": KIE_Kling3Motion_I2V,
-    "KIE_KlingElements": KIE_KlingElements,
-    "KIE_KlingElementsBatch": KIE_KlingElementsBatch,
-    "KIE_Kling3_Video": KIE_Kling3_Video,
-    "KIE_Kling3_Preflight": KIE_Kling3_Preflight,
-    "KIE_Flux2_I2I": KIE_Flux2_I2I,
-    "KIE_GrokImagine_T2V": KIE_GrokImagine_T2V,
-    "KIE_GrokImagine_I2V": KIE_GrokImagine_I2V,
-    "KIE_Gemini3Pro_LLM": KIE_Gemini3Pro_LLM,
-    "KIE_Suno_Music_Basic": KIE_Suno_Music_Basic,
-    "KIE_Suno_Music_Advanced": KIE_Suno_Music_Advanced,
-    "KIE_GridSlice": KIE_GridSlice,
-    "KIEParsePromptGridJSON": KIEParsePromptGridJSON,
-    "KIE_SystemPrompt_Selector": KIE_SystemPrompt_Selector,
-}
-NODE_DISPLAY_NAME_MAPPINGS = {
-    "KIE_GetRemainingCredits": "KIE Get Remaining Credits",
-    "KIE_NanoBananaPro_Image": "KIE Nano Banana Pro (Image)",
-    "KIE_NanoBanana2_Image": "Nano Banana 2",
-    "KIE_Seedream45_TextToImage": "KIE Seedream 4.5 Text-To-Image",
-    "KIE_Seedream45_Edit": "KIE Seedream 4.5 Edit",
-    "KIE_GrokImagine_T2I": "KIE Grok Imagine (T2I)",
-    "KIE_GrokImagine_I2I": "KIE Grok Imagine (I2I)",
-    "KIE_SeedanceV1Pro_Fast_I2V": "KIE Seedance V1 Pro Fast (I2V)",
-    "KIE_Seedance15Pro_I2V": "KIE Seedance 1.5 Pro (I2V/T2V)",
-    "KIE_Kling25_I2V_Pro": "KIE Kling 2.5 I2V Pro",
-    "KIE_Kling26_I2V": "KIE Kling 2.6 (I2V)",
-    "KIE_Kling26_T2V": "KIE Kling 2.6 (T2V)",
-    "KIE_Kling26Motion_I2V": "KIE Kling 2.6 Motion-Control (I2V)",
-    "KIE_Kling3Motion_I2V": "KIE Kling 3.0 Motion-Control (I2V)",
-    "KIE_KlingElements": "KIE Kling Elements",
-    "KIE_KlingElementsBatch": "KIE Kling Elements Batch",
-    "KIE_Kling3_Video": "KIE Kling 3.0 (Video)",
-    "KIE_Kling3_Preflight": "KIE Kling 3.0 Preflight",
-    "KIE_Flux2_I2I": "KIE Flux 2 (Image-to-Image)",
-    "KIE_GrokImagine_T2V": "KIE Grok Imagine (T2V)",
-    "KIE_GrokImagine_I2V": "KIE Grok Imagine (I2V)",
-    "KIE_Gemini3Pro_LLM": "KIE Gemini (LLM) [Experimental]",
-    "KIE_Suno_Music_Basic": "KIE Suno Music (Basic)",
-    "KIE_Suno_Music_Advanced": "KIE Suno Music (Advanced)",
-    "KIE_GridSlice": "KIE Grid Slice",
-    "KIEParsePromptGridJSON": "KIE Parse Prompt Grid JSON (1..9)",
-    "KIE_SystemPrompt_Selector": "KIE System Prompt Selector",
 }
