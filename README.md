@@ -45,6 +45,9 @@ This node pack currently includes the following nodes:
   - Image generation node using Nano Banana 2.
   - Supports up to 14 optional input/reference images.
   - Supports optional Google web-search grounding.
+- **GPT Image 2 Text-to-Image / Image-to-Image**
+  - Text-to-image and image-to-image nodes using GPT Image 2.
+  - Image-to-image accepts up to 16 input/reference images via ComfyUI batch.
 - **Seedream Text-to-Image / Edit**
   - Text-to-image and image-editing node for Seedream models.
   - Supports prompt-based generation and edits (edit node accepts up to 14 input images).
@@ -91,6 +94,11 @@ This node pack currently includes the following nodes:
   Fast image-to-video generation optimized for quick iteration.
 - **Seedance 1.5 Pro Image-to-Video, Text-to-Video**  
   Higher-quality image-to-video generation using the Seedance 1.5 Pro model.
+- **Seedance 2.0 Video [Experimental]**
+  - Supports text-to-video, first-frame I2V, first+last-frame I2V, multimodal references, and mixed frame+reference payloads.
+  - Includes a model selector for `bytedance/seedance-2-fast` and `bytedance/seedance-2`.
+  - Includes a preflight node for validating payload structure and showing resolved media-field ordering before spending credits.
+  - Experimental / development status: payload transport is aligned, but prompt-side reference semantics such as `@Image1` remain model-behavior dependent and should be validated per workflow.
 
 ## LLM Nodes
 - **Gemini (LLM) [Experimental]**
@@ -132,9 +140,12 @@ This node pack currently includes the following nodes:
 Use this section after reviewing Current Available Nodes.
 
 - Full docs index (all nodes): [`web/docs/README.md`](web/docs/README.md)
+- GPT Image 2 status: `Text-to-Image` and `Image-to-Image` are implemented and documented in this repo.
 - Kling 3.0 motion status: implemented in this repo with both the node doc and API spec linked below.
 - Grok Imagine status: `T2I`, `I2I`, `T2V`, and `I2V` are implemented in this repo.
-- Grok Imagine node docs:
+- Image generation node docs:
+  - [`web/docs/KIE_GPTImage2_TextToImage.md`](web/docs/KIE_GPTImage2_TextToImage.md) - GPT Image 2 text-to-image node reference.
+  - [`web/docs/KIE_GPTImage2_ImageToImage.md`](web/docs/KIE_GPTImage2_ImageToImage.md) - GPT Image 2 image-to-image node reference.
   - [`web/docs/KIE_GrokImagine_T2I.md`](web/docs/KIE_GrokImagine_T2I.md) - Grok Imagine text-to-image node reference.
   - [`web/docs/KIE_GrokImagine_I2I.md`](web/docs/KIE_GrokImagine_I2I.md) - Grok Imagine image-to-image node reference.
   - [`web/docs/KIE_GrokImagine_T2V.md`](web/docs/KIE_GrokImagine_T2V.md) - Grok Imagine text-to-video node reference.
@@ -242,6 +253,10 @@ Related docs:
 - [`web/docs/KIE_Kling3_Motion_I2V_Spec.md`](web/docs/KIE_Kling3_Motion_I2V_Spec.md)
 
 ## Changelog
+- 2026-05-25: Merged upstream changes including GPT Image 2 nodes (T2I, I2I) and Seedance 2.0 updates. Bumped version to 0.3.6.
+- 2026-05-08: Bumped package version to 0.1.15 to trigger the ComfyUI build after GPT Image 2 verification.
+- 2026-05-04: Bumped package version to 0.1.14 and added GPT Image 2 text-to-image and image-to-image nodes, including 16-image I2I upload support and KIE resolution compatibility validation.
+- 2026-04-17: Bumped package version to 0.1.13, added a Seedance 2.0 model selector (`seedance-2-fast` / `seedance-2`), and marked Seedance 2.0 as experimental in the README.
 - 2026-03-13: Merged upstream Kling 3.0 motion-control, Grok Imagine nodes, and upload cache fix. Bumped version to 0.3.5.
 - 2026-03-12: Upstream: fixed stale media upload caching by forcing unique upload filenames per run.
 - 2026-03-12: Upstream: added Kling 3.0 Motion-Control node and spec docs.
