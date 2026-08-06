@@ -1,0 +1,746 @@
+"""Additional KIE market nodes — keeps nodes.py from growing unboundedly.
+
+Covers high-value models from docs.kie.ai that were missing from the pack:
+  MiniMax H3, Seedream 5 Pro/Lite, Nano Banana 2 Lite, HappyHorse 1.1,
+  Kling 3 Turbo, Flux-2 text-to-image, Z-Image, Grok Imagine upscale helpers.
+"""
+from __future__ import annotations
+
+from .kie_api.generic_media import run_kie_image_job, run_kie_video_job
+from .kie_api.jobs import DEFAULT_TIMEOUT_S
+
+
+def _common_timeout_inputs():
+    return {
+        "poll_interval_s": ("FLOAT", {"default": 3.0, "min": 0.5, "max": 60.0, "step": 0.5}),
+        "timeout_s": ("INT", {"default": DEFAULT_TIMEOUT_S, "min": 30, "max": 7200}),
+        "log": ("BOOLEAN", {"default": True}),
+        "retry_on_fail": ("BOOLEAN", {"default": True}),
+    }
+
+
+# ── MiniMax H3 ───────────────────────────────────────────────────────────────
+class KIE_MiniMaxH3_T2V:
+    """MiniMax H3 text-to-video (native stereo audio, up to 2K)."""
+
+    CATEGORY = "KIE/Video/MiniMax H3"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "aspect_ratio": (["9:16", "16:9", "1:1", "4:3", "3:4", "21:9"], {"default": "9:16"}),
+                "duration": ("INT", {"default": 15, "min": 4, "max": 15}),
+                "resolution": (["2K", "768P"], {"default": "2K"}),
+            },
+            "optional": _common_timeout_inputs(),
+        }
+
+    def execute(self, prompt, aspect_ratio, duration, resolution,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        video = run_kie_video_job(
+            model="minimax-h3/text-to-video",
+            prompt=prompt,
+            input_fields={
+                "aspect_ratio": aspect_ratio,
+                "duration": int(duration),
+                "resolution": resolution,
+            },
+            prompt_max_length=7000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="MiniMax H3 T2V",
+        )
+        return (video,)
+
+
+class KIE_MiniMaxH3_I2V:
+    """MiniMax H3 image-to-video (first and/or last frame)."""
+
+    CATEGORY = "KIE/Video/MiniMax H3"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "duration": ("INT", {"default": 15, "min": 4, "max": 15}),
+                "resolution": (["2K", "768P"], {"default": "2K"}),
+            },
+            "optional": {
+                "first_frame": ("IMAGE",),
+                "last_frame": ("IMAGE",),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, duration, resolution,
+                first_frame=None, last_frame=None,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        if first_frame is None and last_frame is None:
+            raise ValueError("MiniMax H3 I2V requires first_frame and/or last_frame.")
+        video = run_kie_video_job(
+            model="minimax-h3/image-to-video",
+            prompt=prompt,
+            input_fields={
+                "duration": int(duration),
+                "resolution": resolution,
+            },
+            first_frame=first_frame,
+            last_frame=last_frame,
+            first_frame_field="first_frame_url",
+            last_frame_field="last_frame_url",
+            prompt_max_length=7000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="MiniMax H3 I2V",
+        )
+        return (video,)
+
+
+class KIE_MiniMaxH3_R2V:
+    """MiniMax H3 reference-to-video (omni multimodal references)."""
+
+    CATEGORY = "KIE/Video/MiniMax H3"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "aspect_ratio": (["9:16", "16:9", "1:1", "4:3", "3:4", "21:9", "adaptive"], {"default": "9:16"}),
+                "duration": ("INT", {"default": 15, "min": 4, "max": 15}),
+                "resolution": (["2K", "768P"], {"default": "2K"}),
+            },
+            "optional": {
+                "reference_images": ("IMAGE",),
+                "reference_video": ("VIDEO",),
+                "reference_audio": ("AUDIO",),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, aspect_ratio, duration, resolution,
+                reference_images=None, reference_video=None, reference_audio=None,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        fields = {
+            "duration": int(duration),
+            "resolution": resolution,
+        }
+        if aspect_ratio and aspect_ratio != "adaptive":
+            fields["aspect_ratio"] = aspect_ratio
+        video = run_kie_video_job(
+            model="minimax-h3/reference-to-video",
+            prompt=prompt,
+            input_fields=fields,
+            reference_images=reference_images,
+            reference_video=reference_video,
+            reference_audio=reference_audio,
+            reference_images_field="image_urls",
+            reference_video_field="video_urls",
+            reference_audio_field="audio_urls",
+            max_ref_images=9,
+            prompt_max_length=7000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="MiniMax H3 R2V",
+        )
+        return (video,)
+
+
+# ── Seedream 5 ───────────────────────────────────────────────────────────────
+_SEEDREAM5_AR = ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"]
+
+
+class KIE_Seedream5_Pro_T2I:
+    CATEGORY = "KIE/Image/Seedream"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "aspect_ratio": (_SEEDREAM5_AR, {"default": "1:1"}),
+                "quality": (["basic", "high"], {"default": "basic"}),
+                "output_format": (["png", "jpeg"], {"default": "png"}),
+            },
+            "optional": {
+                "nsfw_checker": ("BOOLEAN", {"default": False}),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, aspect_ratio, quality, output_format, nsfw_checker=False,
+                poll_interval_s=2.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        img = run_kie_image_job(
+            model="seedream/5-pro-text-to-image",
+            prompt=prompt,
+            input_fields={
+                "aspect_ratio": aspect_ratio,
+                "quality": quality,
+                "output_format": output_format,
+                "nsfw_checker": bool(nsfw_checker),
+            },
+            prompt_max_length=5000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Seedream 5 Pro T2I",
+        )
+        return (img,)
+
+
+class KIE_Seedream5_Pro_I2I:
+    CATEGORY = "KIE/Image/Seedream"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "images": ("IMAGE",),
+                "aspect_ratio": (_SEEDREAM5_AR, {"default": "1:1"}),
+                "quality": (["basic", "high"], {"default": "basic"}),
+                "output_format": (["png", "jpeg"], {"default": "png"}),
+            },
+            "optional": {
+                "nsfw_checker": ("BOOLEAN", {"default": False}),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, images, aspect_ratio, quality, output_format, nsfw_checker=False,
+                poll_interval_s=2.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        img = run_kie_image_job(
+            model="seedream/5-pro-image-to-image",
+            prompt=prompt,
+            input_fields={
+                "aspect_ratio": aspect_ratio,
+                "quality": quality,
+                "output_format": output_format,
+                "nsfw_checker": bool(nsfw_checker),
+            },
+            images=images,
+            image_field="image_urls",
+            max_images=14,
+            prompt_max_length=5000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Seedream 5 Pro I2I",
+        )
+        return (img,)
+
+
+class KIE_Seedream5_Lite_T2I:
+    CATEGORY = "KIE/Image/Seedream"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "aspect_ratio": (_SEEDREAM5_AR, {"default": "1:1"}),
+                "quality": (["basic", "high"], {"default": "basic"}),
+                "output_format": (["png", "jpeg"], {"default": "png"}),
+            },
+            "optional": _common_timeout_inputs(),
+        }
+
+    def execute(self, prompt, aspect_ratio, quality, output_format,
+                poll_interval_s=2.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        img = run_kie_image_job(
+            model="seedream/5-lite-text-to-image",
+            prompt=prompt,
+            input_fields={
+                "aspect_ratio": aspect_ratio,
+                "quality": quality,
+                "output_format": output_format,
+            },
+            prompt_max_length=5000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Seedream 5 Lite T2I",
+        )
+        return (img,)
+
+
+class KIE_Seedream5_Lite_I2I:
+    CATEGORY = "KIE/Image/Seedream"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "images": ("IMAGE",),
+                "aspect_ratio": (_SEEDREAM5_AR, {"default": "1:1"}),
+                "quality": (["basic", "high"], {"default": "basic"}),
+                "output_format": (["png", "jpeg"], {"default": "png"}),
+            },
+            "optional": _common_timeout_inputs(),
+        }
+
+    def execute(self, prompt, images, aspect_ratio, quality, output_format,
+                poll_interval_s=2.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        img = run_kie_image_job(
+            model="seedream/5-lite-image-to-image",
+            prompt=prompt,
+            input_fields={
+                "aspect_ratio": aspect_ratio,
+                "quality": quality,
+                "output_format": output_format,
+            },
+            images=images,
+            image_field="image_urls",
+            max_images=14,
+            prompt_max_length=5000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Seedream 5 Lite I2I",
+        )
+        return (img,)
+
+
+# ── Nano Banana 2 Lite ───────────────────────────────────────────────────────
+_NB2_AR = [
+    "auto", "1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3",
+    "4:5", "5:4", "8:1", "9:16", "16:9", "21:9",
+]
+
+
+class KIE_NanoBanana2Lite_Image:
+    CATEGORY = "KIE/Image/Google"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "aspect_ratio": (_NB2_AR, {"default": "auto"}),
+            },
+            "optional": {
+                "images": ("IMAGE",),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, aspect_ratio, images=None,
+                poll_interval_s=2.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        img = run_kie_image_job(
+            model="nano-banana-2-lite",
+            prompt=prompt,
+            input_fields={"aspect_ratio": aspect_ratio},
+            images=images,
+            image_field="image_urls",
+            max_images=10,
+            prompt_max_length=20000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Nano Banana 2 Lite",
+        )
+        return (img,)
+
+
+# ── HappyHorse 1.1 ───────────────────────────────────────────────────────────
+_HH_AR = ["16:9", "9:16", "1:1", "4:3", "3:4", "4:5", "5:4", "9:21", "21:9"]
+
+
+class KIE_HappyHorse11_T2V:
+    CATEGORY = "KIE/Video/HappyHorse"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "resolution": (["720p", "1080p"], {"default": "1080p"}),
+                "aspect_ratio": (_HH_AR, {"default": "16:9"}),
+                "duration": ("INT", {"default": 5, "min": 3, "max": 15}),
+            },
+            "optional": _common_timeout_inputs(),
+        }
+
+    def execute(self, prompt, resolution, aspect_ratio, duration,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        video = run_kie_video_job(
+            model="happyhorse-1-1/text-to-video",
+            prompt=prompt,
+            input_fields={
+                "resolution": resolution,
+                "aspect_ratio": aspect_ratio,
+                "duration": int(duration),
+            },
+            prompt_max_length=4999,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="HappyHorse 1.1 T2V",
+        )
+        return (video,)
+
+
+class KIE_HappyHorse11_I2V:
+    CATEGORY = "KIE/Video/HappyHorse"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "image": ("IMAGE",),
+                "resolution": (["720p", "1080p"], {"default": "1080p"}),
+                "duration": ("INT", {"default": 5, "min": 3, "max": 15}),
+            },
+            "optional": _common_timeout_inputs(),
+        }
+
+    def execute(self, prompt, image, resolution, duration,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        video = run_kie_video_job(
+            model="happyhorse-1-1/image-to-video",
+            prompt=prompt,
+            input_fields={
+                "resolution": resolution,
+                "duration": int(duration),
+            },
+            first_frame=image,
+            first_frame_field="image_url",
+            prompt_max_length=4999,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="HappyHorse 1.1 I2V",
+        )
+        return (video,)
+
+
+class KIE_HappyHorse11_R2V:
+    CATEGORY = "KIE/Video/HappyHorse"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "resolution": (["720p", "1080p"], {"default": "1080p"}),
+                "aspect_ratio": (_HH_AR, {"default": "16:9"}),
+                "duration": ("INT", {"default": 5, "min": 3, "max": 15}),
+            },
+            "optional": {
+                "reference_images": ("IMAGE",),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, resolution, aspect_ratio, duration, reference_images=None,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        video = run_kie_video_job(
+            model="happyhorse-1-1/reference-to-video",
+            prompt=prompt,
+            input_fields={
+                "resolution": resolution,
+                "aspect_ratio": aspect_ratio,
+                "duration": int(duration),
+            },
+            reference_images=reference_images,
+            reference_images_field="image_urls",
+            max_ref_images=9,
+            prompt_max_length=4999,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="HappyHorse 1.1 R2V",
+        )
+        return (video,)
+
+
+# ── Kling 3 Turbo ────────────────────────────────────────────────────────────
+class KIE_Kling3Turbo_T2V:
+    CATEGORY = "KIE/Video/Kling"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "aspect_ratio": (["16:9", "9:16", "1:1"], {"default": "9:16"}),
+                "duration": (["5", "10"], {"default": "5"}),
+            },
+            "optional": {
+                "negative_prompt": ("STRING", {"multiline": True, "default": ""}),
+                "cfg_scale": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, aspect_ratio, duration, negative_prompt="", cfg_scale=0.5,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        fields = {
+            "aspect_ratio": aspect_ratio,
+            "duration": str(duration),
+            "cfg_scale": float(cfg_scale),
+        }
+        if negative_prompt.strip():
+            fields["negative_prompt"] = negative_prompt.strip()
+        video = run_kie_video_job(
+            model="kling/v3-turbo-text-to-video",
+            prompt=prompt,
+            input_fields=fields,
+            prompt_max_length=2500,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Kling 3 Turbo T2V",
+        )
+        return (video,)
+
+
+class KIE_Kling3Turbo_I2V:
+    CATEGORY = "KIE/Video/Kling"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "image": ("IMAGE",),
+                "duration": (["5", "10"], {"default": "5"}),
+            },
+            "optional": {
+                "negative_prompt": ("STRING", {"multiline": True, "default": ""}),
+                "cfg_scale": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}),
+                "tail_image": ("IMAGE",),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, image, duration, negative_prompt="", cfg_scale=0.5, tail_image=None,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        fields = {
+            "duration": str(duration),
+            "cfg_scale": float(cfg_scale),
+        }
+        if negative_prompt.strip():
+            fields["negative_prompt"] = negative_prompt.strip()
+        video = run_kie_video_job(
+            model="kling/v3-turbo-image-to-video",
+            prompt=prompt,
+            input_fields=fields,
+            first_frame=image,
+            last_frame=tail_image,
+            first_frame_field="image_url",
+            last_frame_field="tail_image_url",
+            prompt_max_length=2500,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Kling 3 Turbo I2V",
+        )
+        return (video,)
+
+
+# ── Flux-2 Text-to-Image ─────────────────────────────────────────────────────
+class KIE_Flux2_T2I:
+    CATEGORY = "KIE/Image/Flux"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "model": (["flux-2/pro-text-to-image", "flux-2/flex-text-to-image"], {"default": "flux-2/pro-text-to-image"}),
+                "aspect_ratio": (["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"], {"default": "1:1"}),
+            },
+            "optional": _common_timeout_inputs(),
+        }
+
+    def execute(self, prompt, model, aspect_ratio,
+                poll_interval_s=2.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        img = run_kie_image_job(
+            model=model,
+            prompt=prompt,
+            input_fields={"aspect_ratio": aspect_ratio},
+            prompt_max_length=5000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label=f"Flux-2 T2I ({model})",
+        )
+        return (img,)
+
+
+# ── Z-Image ──────────────────────────────────────────────────────────────────
+class KIE_ZImage_T2I:
+    CATEGORY = "KIE/Image"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "aspect_ratio": (["1:1", "16:9", "9:16", "4:3", "3:4"], {"default": "1:1"}),
+            },
+            "optional": _common_timeout_inputs(),
+        }
+
+    def execute(self, prompt, aspect_ratio,
+                poll_interval_s=2.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        img = run_kie_image_job(
+            model="z-image",
+            prompt=prompt,
+            input_fields={"aspect_ratio": aspect_ratio},
+            prompt_max_length=5000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Z-Image",
+        )
+        return (img,)
+
+
+# ── Grok Imagine Upscale (1080p) ─────────────────────────────────────────────
+class KIE_GrokImagine_Upscale:
+    """Upscale a Grok Imagine video task result to 1080p (Kie Aug 2026)."""
+
+    CATEGORY = "KIE/Video/Grok"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "task_id": ("STRING", {"default": ""}),
+            },
+            "optional": {
+                "prompt": ("STRING", {"multiline": True, "default": "upscale"}),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, task_id, prompt="upscale",
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        if not task_id.strip():
+            raise ValueError("task_id is required (from a Grok Imagine generation).")
+        video = run_kie_video_job(
+            model="grok-imagine/upscale",
+            prompt=prompt or "upscale",
+            input_fields={"task_id": task_id.strip()},
+            require_prompt=False,
+            prompt_max_length=500,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Grok Imagine Upscale",
+        )
+        return (video,)
+
+
+# ── Registration ─────────────────────────────────────────────────────────────
+NODE_CLASS_MAPPINGS = {
+    "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
+    "KIE_MiniMaxH3_I2V": KIE_MiniMaxH3_I2V,
+    "KIE_MiniMaxH3_R2V": KIE_MiniMaxH3_R2V,
+    "KIE_Seedream5_Pro_T2I": KIE_Seedream5_Pro_T2I,
+    "KIE_Seedream5_Pro_I2I": KIE_Seedream5_Pro_I2I,
+    "KIE_Seedream5_Lite_T2I": KIE_Seedream5_Lite_T2I,
+    "KIE_Seedream5_Lite_I2I": KIE_Seedream5_Lite_I2I,
+    "KIE_NanoBanana2Lite_Image": KIE_NanoBanana2Lite_Image,
+    "KIE_HappyHorse11_T2V": KIE_HappyHorse11_T2V,
+    "KIE_HappyHorse11_I2V": KIE_HappyHorse11_I2V,
+    "KIE_HappyHorse11_R2V": KIE_HappyHorse11_R2V,
+    "KIE_Kling3Turbo_T2V": KIE_Kling3Turbo_T2V,
+    "KIE_Kling3Turbo_I2V": KIE_Kling3Turbo_I2V,
+    "KIE_Flux2_T2I": KIE_Flux2_T2I,
+    "KIE_ZImage_T2I": KIE_ZImage_T2I,
+    "KIE_GrokImagine_Upscale": KIE_GrokImagine_Upscale,
+}
+
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "KIE_MiniMaxH3_T2V": "KIE MiniMax H3 Text-to-Video",
+    "KIE_MiniMaxH3_I2V": "KIE MiniMax H3 Image-to-Video",
+    "KIE_MiniMaxH3_R2V": "KIE MiniMax H3 Reference-to-Video",
+    "KIE_Seedream5_Pro_T2I": "KIE Seedream 5.0 Pro Text-to-Image",
+    "KIE_Seedream5_Pro_I2I": "KIE Seedream 5.0 Pro Image-to-Image",
+    "KIE_Seedream5_Lite_T2I": "KIE Seedream 5.0 Lite Text-to-Image",
+    "KIE_Seedream5_Lite_I2I": "KIE Seedream 5.0 Lite Image-to-Image",
+    "KIE_NanoBanana2Lite_Image": "KIE Nano Banana 2 Lite",
+    "KIE_HappyHorse11_T2V": "KIE HappyHorse 1.1 Text-to-Video",
+    "KIE_HappyHorse11_I2V": "KIE HappyHorse 1.1 Image-to-Video",
+    "KIE_HappyHorse11_R2V": "KIE HappyHorse 1.1 Reference-to-Video",
+    "KIE_Kling3Turbo_T2V": "KIE Kling 3 Turbo Text-to-Video",
+    "KIE_Kling3Turbo_I2V": "KIE Kling 3 Turbo Image-to-Video",
+    "KIE_Flux2_T2I": "KIE Flux-2 Text-to-Image",
+    "KIE_ZImage_T2I": "KIE Z-Image Text-to-Image",
+    "KIE_GrokImagine_Upscale": "KIE Grok Imagine Upscale 1080p",
+}
