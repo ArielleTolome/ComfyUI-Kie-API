@@ -738,3 +738,89 @@ def run_suno_separate_vocals(
         } or flag == 3:
             raise RuntimeError(f"Vocal separation failed: {data}")
         time.sleep(poll_interval_s)
+
+
+
+MIDI_GENERATE_URL = "https://api.kie.ai/api/v1/midi/generate"
+MIDI_RECORD_URL = "https://api.kie.ai/api/v1/midi/record-info"
+PERSONA_GENERATE_URL = "https://api.kie.ai/api/v1/generate/generate-persona"
+
+
+def run_suno_midi(
+    *,
+    task_id: str,
+    audio_id: str = "",
+    poll_interval_s: float = 10.0,
+    timeout_s: int = 1200,
+    log: bool = True,
+) -> tuple[str, str]:
+    """Generate MIDI from a completed vocal-separation task. Returns (midi_json, record_json)."""
+    task_id = (task_id or "").strip()
+    if not task_id:
+        raise RuntimeError("task_id from vocal separation is required for MIDI generation.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "taskId": task_id,
+        "callBackUrl": "https://example.com/kie-suno-midi-callback",
+    }
+    if (audio_id or "").strip():
+        payload["audioId"] = audio_id.strip()
+    create = _post_json(MIDI_GENERATE_URL, api_key, payload)
+    midi_task_id = (create.get("data") or {}).get("taskId")
+    if not midi_task_id:
+        raise RuntimeError("MIDI generate did not return a taskId.")
+    _log(log, f"Suno MIDI task created: {midi_task_id} (sep={task_id})")
+
+    start = time.time()
+    while True:
+        if time.time() - start > timeout_s:
+            raise RuntimeError(f"MIDI task timed out after {timeout_s}s.")
+        data = _get_json(MIDI_RECORD_URL, api_key, {"taskId": midi_task_id})
+        flag = data.get("successFlag")
+        # 0 pending, 1 success, 2 create failed, 3 gen failed
+        if flag == 1:
+            midi_data = data.get("midiData") or {}
+            return json.dumps(midi_data, ensure_ascii=False, indent=2), _format_record_for_output(data)
+        if flag in (2, 3):
+            raise RuntimeError(
+                f"MIDI task failed: {data.get('errorMessage') or data.get('errorCode') or data}"
+            )
+        time.sleep(poll_interval_s)
+
+
+def run_suno_persona(
+    *,
+    task_id: str,
+    audio_id: str,
+    name: str,
+    description: str,
+    vocal_start: float = 0.0,
+    vocal_end: float = 30.0,
+    style: str = "",
+    log: bool = True,
+) -> tuple[str, str]:
+    """Create a Suno Persona from completed music. Returns (persona_id, record_json)."""
+    task_id = (task_id or "").strip()
+    audio_id = (audio_id or "").strip()
+    name = (name or "").strip()
+    description = (description or "").strip()
+    if not task_id or not audio_id or not name or not description:
+        raise RuntimeError("task_id, audio_id, name, and description are required.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "taskId": task_id,
+        "audioId": audio_id,
+        "name": name,
+        "description": description,
+        "vocalStart": float(vocal_start),
+        "vocalEnd": float(vocal_end),
+    }
+    if (style or "").strip():
+        payload["style"] = style.strip()
+    result = _post_json(PERSONA_GENERATE_URL, api_key, payload)
+    data = result.get("data") or {}
+    persona_id = data.get("personaId") or data.get("persona_id") or ""
+    if not persona_id:
+        raise RuntimeError(f"Persona generate returned no personaId: {result}")
+    _log(log, f"Suno Persona created: {persona_id} ({name})")
+    return str(persona_id), _format_record_for_output(data if data else result)

@@ -253,6 +253,7 @@ Related docs:
 - [`web/docs/KIE_Kling3_Motion_I2V_Spec.md`](web/docs/KIE_Kling3_Motion_I2V_Spec.md)
 
 ## Changelog
+- 2026-08-06: **v0.9.0** — KIE_Suno_MIDI + KIE_Suno_Persona.
 - 2026-08-06: **v0.8.0** — KIE_Suno_Cover + KIE_Suno_SeparateVocals (stems).
 - 2026-08-06: **v0.7.0** — KIE_Suno_Extend (extend music by audioId); V5_5 model option.
 - 2026-08-06: **v0.6.0** — Kling AI Avatar, HappyHorse Video Edit, Kling 2.1 Master T2V/I2V; Kling 3 Turbo duration 3–15s + resolution; singular media URL field handling.

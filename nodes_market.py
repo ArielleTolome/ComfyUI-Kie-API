@@ -11,6 +11,8 @@ from .kie_api.suno_music import (
     MODEL_OPTIONS as SUNO_MODEL_OPTIONS,
     run_suno_cover,
     run_suno_extend,
+    run_suno_midi,
+    run_suno_persona,
     run_suno_separate_vocals,
 )
 from .kie_api.jobs import DEFAULT_TIMEOUT_S
@@ -1037,6 +1039,88 @@ class KIE_Suno_SeparateVocals:
         )
 
 
+
+# ── Suno MIDI + Persona ──────────────────────────────────────────────────────
+class KIE_Suno_MIDI:
+    """Generate MIDI note data from a completed vocal-separation task."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("STRING", "STRING")
+    RETURN_NAMES = ("midi_json", "record_json")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "task_id": ("STRING", {"default": "", "tooltip": "Vocal separation taskId"}),
+            },
+            "optional": {
+                "audio_id": ("STRING", {"default": "", "tooltip": "Optional stem audioId from originData"}),
+                "poll_interval_s": ("FLOAT", {"default": 10.0, "min": 2.0, "max": 60.0}),
+                "timeout_s": ("INT", {"default": 1200, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(self, task_id, audio_id="", poll_interval_s=10.0, timeout_s=1200, log=True):
+        return run_suno_midi(
+            task_id=task_id,
+            audio_id=audio_id,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
+class KIE_Suno_Persona:
+    """Create a reusable Suno Persona from a completed music track."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("STRING", "STRING")
+    RETURN_NAMES = ("persona_id", "record_json")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "task_id": ("STRING", {"default": ""}),
+                "audio_id": ("STRING", {"default": ""}),
+                "name": ("STRING", {"default": ""}),
+                "description": ("STRING", {"multiline": True, "default": ""}),
+            },
+            "optional": {
+                "vocal_start": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 600.0, "step": 0.1}),
+                "vocal_end": ("FLOAT", {"default": 30.0, "min": 0.0, "max": 600.0, "step": 0.1}),
+                "style": ("STRING", {"default": ""}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        task_id,
+        audio_id,
+        name,
+        description,
+        vocal_start=0.0,
+        vocal_end=30.0,
+        style="",
+        log=True,
+    ):
+        return run_suno_persona(
+            task_id=task_id,
+            audio_id=audio_id,
+            name=name,
+            description=description,
+            vocal_start=float(vocal_start),
+            vocal_end=float(vocal_end),
+            style=style,
+            log=bool(log),
+        )
+
+
 # ── Registration ─────────────────────────────────────────────────────────────
 NODE_CLASS_MAPPINGS = {
     "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
@@ -1062,6 +1146,8 @@ NODE_CLASS_MAPPINGS = {
     "KIE_Suno_Extend": KIE_Suno_Extend,
     "KIE_Suno_Cover": KIE_Suno_Cover,
     "KIE_Suno_SeparateVocals": KIE_Suno_SeparateVocals,
+    "KIE_Suno_MIDI": KIE_Suno_MIDI,
+    "KIE_Suno_Persona": KIE_Suno_Persona,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -1088,4 +1174,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_Suno_Extend": "KIE Suno Extend Music",
     "KIE_Suno_Cover": "KIE Suno Cover Images",
     "KIE_Suno_SeparateVocals": "KIE Suno Separate Vocals/Stems",
+    "KIE_Suno_MIDI": "KIE Suno Generate MIDI",
+    "KIE_Suno_Persona": "KIE Suno Generate Persona",
 }
