@@ -18,8 +18,11 @@ from .kie_api.suno_music import (
     run_suno_music_video,
     run_suno_persona,
     run_suno_separate_vocals,
+    run_suno_add_instrumental,
+    run_suno_replace_section,
     run_suno_to_wav,
     run_suno_upload_cover,
+    run_suno_upload_extend,
 )
 from .kie_api.jobs import DEFAULT_TIMEOUT_S
 
@@ -1505,6 +1508,197 @@ class KIE_Suno_UploadCover:
         )
 
 
+
+# ── Suno Replace / Upload-Extend / Add Instrumental ──────────────────────────
+class KIE_Suno_ReplaceSection:
+    """Replace a 6–60s segment inside existing music."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "AUDIO", "STRING", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("audio_1", "audio_2", "record_json", "cover_1", "cover_2")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "tags": ("STRING", {"default": "Pop"}),
+                "title": ("STRING", {"default": ""}),
+                "infill_start_s": ("FLOAT", {"default": 10.0, "min": 0.0, "max": 600.0, "step": 0.01}),
+                "infill_end_s": ("FLOAT", {"default": 20.0, "min": 0.0, "max": 600.0, "step": 0.01}),
+                "full_lyrics": ("STRING", {"multiline": True, "default": ""}),
+            },
+            "optional": {
+                "task_id": ("STRING", {"default": ""}),
+                "audio_id": ("STRING", {"default": ""}),
+                "upload_url": ("STRING", {"default": ""}),
+                "model": (list(SUNO_MODEL_OPTIONS), {"default": "V5"}),
+                "negative_tags": ("STRING", {"default": ""}),
+                "poll_interval_s": ("FLOAT", {"default": 30.0, "min": 5.0, "max": 120.0}),
+                "timeout_s": ("INT", {"default": 1800, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        prompt,
+        tags="Pop",
+        title="",
+        infill_start_s=10.0,
+        infill_end_s=20.0,
+        full_lyrics="",
+        task_id="",
+        audio_id="",
+        upload_url="",
+        model="V5",
+        negative_tags="",
+        poll_interval_s=30.0,
+        timeout_s=1800,
+        log=True,
+    ):
+        return run_suno_replace_section(
+            prompt=prompt,
+            tags=tags,
+            title=title,
+            infill_start_s=float(infill_start_s),
+            infill_end_s=float(infill_end_s),
+            full_lyrics=full_lyrics,
+            task_id=task_id,
+            audio_id=audio_id,
+            upload_url=upload_url,
+            model=model,
+            negative_tags=negative_tags,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
+class KIE_Suno_UploadExtend:
+    """Extend an uploaded audio URL while keeping style."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "AUDIO", "STRING", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("audio_1", "audio_2", "record_json", "cover_1", "cover_2")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "upload_url": ("STRING", {"default": ""}),
+                "model": (list(SUNO_MODEL_OPTIONS), {"default": "V5"}),
+                "continue_at": ("FLOAT", {"default": 60.0, "min": 0.0, "max": 600.0, "step": 0.5}),
+            },
+            "optional": {
+                "default_param_flag": ("BOOLEAN", {"default": False}),
+                "instrumental": ("BOOLEAN", {"default": False}),
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "style": ("STRING", {"default": "Pop"}),
+                "title": ("STRING", {"default": "Extended"}),
+                "negative_tags": ("STRING", {"default": ""}),
+                "persona_id": ("STRING", {"default": ""}),
+                "poll_interval_s": ("FLOAT", {"default": 30.0, "min": 5.0, "max": 120.0}),
+                "timeout_s": ("INT", {"default": 1800, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        upload_url,
+        model="V5",
+        continue_at=60.0,
+        default_param_flag=False,
+        instrumental=False,
+        prompt="",
+        style="Pop",
+        title="Extended",
+        negative_tags="",
+        persona_id="",
+        poll_interval_s=30.0,
+        timeout_s=1800,
+        log=True,
+    ):
+        return run_suno_upload_extend(
+            upload_url=upload_url,
+            model=model,
+            default_param_flag=bool(default_param_flag),
+            continue_at=float(continue_at),
+            instrumental=bool(instrumental),
+            prompt=prompt,
+            style=style,
+            title=title,
+            negative_tags=negative_tags,
+            persona_id=persona_id,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
+class KIE_Suno_AddInstrumental:
+    """Add instrumental accompaniment to uploaded audio."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "AUDIO", "STRING", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("audio_1", "audio_2", "record_json", "cover_1", "cover_2")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "upload_url": ("STRING", {"default": ""}),
+                "title": ("STRING", {"default": ""}),
+                "tags": ("STRING", {"default": "relaxing, piano"}),
+                "model": (["V4_5PLUS", "V5", "V5_5"], {"default": "V5"}),
+            },
+            "optional": {
+                "negative_tags": ("STRING", {"default": ""}),
+                "vocal_gender": (["", "m", "f"], {"default": ""}),
+                "style_weight": ("FLOAT", {"default": 0.65, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "weirdness_constraint": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "audio_weight": ("FLOAT", {"default": 0.65, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "poll_interval_s": ("FLOAT", {"default": 30.0, "min": 5.0, "max": 120.0}),
+                "timeout_s": ("INT", {"default": 1800, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        upload_url,
+        title,
+        tags="relaxing, piano",
+        model="V5",
+        negative_tags="",
+        vocal_gender="",
+        style_weight=0.65,
+        weirdness_constraint=0.5,
+        audio_weight=0.65,
+        poll_interval_s=30.0,
+        timeout_s=1800,
+        log=True,
+    ):
+        return run_suno_add_instrumental(
+            upload_url=upload_url,
+            title=title,
+            tags=tags,
+            negative_tags=negative_tags,
+            model=model,
+            vocal_gender=vocal_gender or None,
+            style_weight=float(style_weight),
+            weirdness_constraint=float(weirdness_constraint),
+            audio_weight=float(audio_weight),
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
 # ── Registration ─────────────────────────────────────────────────────────────
 NODE_CLASS_MAPPINGS = {
     "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
@@ -1539,6 +1733,9 @@ NODE_CLASS_MAPPINGS = {
     "KIE_Suno_ToWAV": KIE_Suno_ToWAV,
     "KIE_Suno_MusicVideo": KIE_Suno_MusicVideo,
     "KIE_Suno_UploadCover": KIE_Suno_UploadCover,
+    "KIE_Suno_ReplaceSection": KIE_Suno_ReplaceSection,
+    "KIE_Suno_UploadExtend": KIE_Suno_UploadExtend,
+    "KIE_Suno_AddInstrumental": KIE_Suno_AddInstrumental,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -1574,4 +1771,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_Suno_ToWAV": "KIE Suno Convert to WAV",
     "KIE_Suno_MusicVideo": "KIE Suno Music Video",
     "KIE_Suno_UploadCover": "KIE Suno Upload & Cover",
+    "KIE_Suno_ReplaceSection": "KIE Suno Replace Section",
+    "KIE_Suno_UploadExtend": "KIE Suno Upload & Extend",
+    "KIE_Suno_AddInstrumental": "KIE Suno Add Instrumental",
 }

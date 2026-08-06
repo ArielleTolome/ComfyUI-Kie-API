@@ -1237,3 +1237,183 @@ def run_suno_upload_cover(
         api_key, task_id, poll_interval_s=poll_interval_s, timeout_s=timeout_s, log=log
     )
     return _finish_dual_audio_from_record(record, log=log)
+
+
+
+REPLACE_SECTION_URL = "https://api.kie.ai/api/v1/generate/replace-section"
+UPLOAD_EXTEND_URL = "https://api.kie.ai/api/v1/generate/upload-extend"
+ADD_INSTRUMENTAL_URL = "https://api.kie.ai/api/v1/generate/add-instrumental"
+
+
+def run_suno_replace_section(
+    *,
+    prompt: str,
+    tags: str,
+    title: str,
+    infill_start_s: float,
+    infill_end_s: float,
+    full_lyrics: str,
+    task_id: str = "",
+    audio_id: str = "",
+    upload_url: str = "",
+    model: str = "V5",
+    negative_tags: str = "",
+    poll_interval_s: float = 30.0,
+    timeout_s: int = 1800,
+    log: bool = True,
+) -> tuple:
+    """Replace a time segment in existing music (taskId+audioId or uploadUrl)."""
+    prompt = (prompt or "").strip()
+    tags = (tags or "").strip()
+    title = (title or "").strip()
+    full_lyrics = (full_lyrics or "").strip()
+    if not prompt or not tags or not title or not full_lyrics:
+        raise RuntimeError("prompt, tags, title, and full_lyrics are required.")
+    start = float(infill_start_s)
+    end = float(infill_end_s)
+    if end <= start:
+        raise RuntimeError("infill_end_s must be greater than infill_start_s.")
+    dur = end - start
+    if dur < 6 or dur > 60:
+        raise RuntimeError("Replacement window must be between 6 and 60 seconds.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "prompt": prompt,
+        "tags": tags,
+        "title": title,
+        "infillStartS": round(start, 2),
+        "infillEndS": round(end, 2),
+        "fullLyrics": full_lyrics,
+        "callBackUrl": "https://example.com/kie-suno-replace-callback",
+    }
+    if (negative_tags or "").strip():
+        payload["negativeTags"] = negative_tags.strip()
+    tid = (task_id or "").strip()
+    aid = (audio_id or "").strip()
+    uurl = (upload_url or "").strip()
+    if tid and aid:
+        payload["taskId"] = tid
+        payload["audioId"] = aid
+    elif uurl:
+        payload["uploadUrl"] = uurl
+        if model not in MODEL_OPTIONS:
+            raise RuntimeError("Invalid model for uploadUrl replace-section.")
+        payload["model"] = model
+    else:
+        raise RuntimeError("Provide taskId+audioId, or uploadUrl(+model).")
+    create = _post_json(REPLACE_SECTION_URL, api_key, payload)
+    new_task = (create.get("data") or {}).get("taskId")
+    if not new_task:
+        raise RuntimeError("replace-section did not return taskId.")
+    _log(log, f"Suno replace-section task created: {new_task}")
+    record = _poll_music_until_complete(
+        api_key, new_task, poll_interval_s=poll_interval_s, timeout_s=timeout_s, log=log
+    )
+    return _finish_dual_audio_from_record(record, log=log)
+
+
+def run_suno_upload_extend(
+    *,
+    upload_url: str,
+    model: str = "V5",
+    default_param_flag: bool = False,
+    continue_at: float = 60.0,
+    instrumental: bool = False,
+    prompt: str = "",
+    style: str = "",
+    title: str = "",
+    negative_tags: str = "",
+    persona_id: str = "",
+    poll_interval_s: float = 30.0,
+    timeout_s: int = 1800,
+    log: bool = True,
+) -> tuple:
+    """Extend an uploaded audio URL."""
+    upload_url = (upload_url or "").strip()
+    if not upload_url:
+        raise RuntimeError("upload_url is required.")
+    if model not in MODEL_OPTIONS:
+        raise RuntimeError("Invalid model.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "uploadUrl": upload_url,
+        "defaultParamFlag": bool(default_param_flag),
+        "continueAt": float(continue_at),
+        "model": model,
+        "instrumental": bool(instrumental),
+        "callBackUrl": "https://example.com/kie-suno-upload-extend-callback",
+    }
+    if default_param_flag:
+        if float(continue_at) <= 0:
+            raise RuntimeError("continue_at must be > 0 when defaultParamFlag is true.")
+        payload["style"] = (style or "").strip() or "Pop"
+        payload["title"] = (title or "").strip() or "Extended"
+        if not instrumental and (prompt or "").strip():
+            payload["prompt"] = prompt.strip()
+        if persona_id.strip():
+            payload["personaId"] = persona_id.strip()
+    else:
+        if (prompt or "").strip():
+            payload["prompt"] = prompt.strip()
+    if negative_tags.strip():
+        payload["negativeTags"] = negative_tags.strip()
+    create = _post_json(UPLOAD_EXTEND_URL, api_key, payload)
+    task_id = (create.get("data") or {}).get("taskId")
+    if not task_id:
+        raise RuntimeError("upload-extend did not return taskId.")
+    _log(log, f"Suno upload-extend task created: {task_id}")
+    record = _poll_music_until_complete(
+        api_key, task_id, poll_interval_s=poll_interval_s, timeout_s=timeout_s, log=log
+    )
+    return _finish_dual_audio_from_record(record, log=log)
+
+
+def run_suno_add_instrumental(
+    *,
+    upload_url: str,
+    title: str,
+    tags: str,
+    negative_tags: str = "",
+    model: str = "V5",
+    vocal_gender: str | None = None,
+    style_weight: float | None = None,
+    weirdness_constraint: float | None = None,
+    audio_weight: float | None = None,
+    poll_interval_s: float = 30.0,
+    timeout_s: int = 1800,
+    log: bool = True,
+) -> tuple:
+    """Add instrumental accompaniment to uploaded audio."""
+    if model not in {"V4_5PLUS", "V5", "V5_5"}:
+        raise RuntimeError("add-instrumental model must be V4_5PLUS, V5, or V5_5.")
+    upload_url = (upload_url or "").strip()
+    title = (title or "").strip()
+    tags = (tags or "").strip()
+    if not upload_url or not title or not tags:
+        raise RuntimeError("upload_url, title, and tags are required.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "uploadUrl": upload_url,
+        "title": title,
+        "tags": tags,
+        "negativeTags": (negative_tags or "").strip() or " ",
+        "model": model,
+        "callBackUrl": "https://example.com/kie-suno-add-instrumental-callback",
+    }
+    if vocal_gender in ("m", "f"):
+        payload["vocalGender"] = vocal_gender
+    if style_weight is not None:
+        payload["styleWeight"] = float(style_weight)
+    if weirdness_constraint is not None:
+        payload["weirdnessConstraint"] = float(weirdness_constraint)
+    if audio_weight is not None:
+        payload["audioWeight"] = float(audio_weight)
+    create = _post_json(ADD_INSTRUMENTAL_URL, api_key, payload)
+    task_id = (create.get("data") or {}).get("taskId")
+    if not task_id:
+        raise RuntimeError("add-instrumental did not return taskId.")
+    _log(log, f"Suno add-instrumental task created: {task_id}")
+    record = _poll_music_until_complete(
+        api_key, task_id, poll_interval_s=poll_interval_s, timeout_s=timeout_s, log=log
+    )
+    return _finish_dual_audio_from_record(record, log=log)
