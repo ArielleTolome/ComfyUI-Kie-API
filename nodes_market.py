@@ -7,7 +7,12 @@ Covers high-value models from docs.kie.ai that were missing from the pack:
 from __future__ import annotations
 
 from .kie_api.generic_media import run_kie_image_job, run_kie_video_job
-from .kie_api.suno_music import MODEL_OPTIONS as SUNO_MODEL_OPTIONS, run_suno_extend
+from .kie_api.suno_music import (
+    MODEL_OPTIONS as SUNO_MODEL_OPTIONS,
+    run_suno_cover,
+    run_suno_extend,
+    run_suno_separate_vocals,
+)
 from .kie_api.jobs import DEFAULT_TIMEOUT_S
 
 
@@ -949,6 +954,89 @@ class KIE_Suno_Extend:
         )
 
 
+
+# ── Suno Cover + Stems ───────────────────────────────────────────────────────
+class KIE_Suno_Cover:
+    """Generate personalized cover images for a completed Suno music task."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "STRING")
+    RETURN_NAMES = ("cover_1", "cover_2", "record_json")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "task_id": ("STRING", {"default": "", "tooltip": "Original music generation taskId"}),
+            },
+            "optional": {
+                "poll_interval_s": ("FLOAT", {"default": 10.0, "min": 2.0, "max": 60.0}),
+                "timeout_s": ("INT", {"default": 900, "min": 60, "max": 3600}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(self, task_id, poll_interval_s=10.0, timeout_s=900, log=True):
+        return run_suno_cover(
+            task_id=task_id,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
+class KIE_Suno_SeparateVocals:
+    """Separate vocals / instrumental (or multi-stem) from a Suno track."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "AUDIO", "STRING")
+    RETURN_NAMES = ("vocal", "instrumental", "record_json")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "separation_type": (
+                    ["separate_vocal", "split_stem", "split_stem_advanced"],
+                    {"default": "separate_vocal"},
+                ),
+            },
+            "optional": {
+                "task_id": ("STRING", {"default": ""}),
+                "audio_id": ("STRING", {"default": ""}),
+                "audio_url": ("STRING", {"default": ""}),
+                "stem_name": ("STRING", {"default": "Lead Vocal"}),
+                "poll_interval_s": ("FLOAT", {"default": 10.0, "min": 2.0, "max": 60.0}),
+                "timeout_s": ("INT", {"default": 1200, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        separation_type="separate_vocal",
+        task_id="",
+        audio_id="",
+        audio_url="",
+        stem_name="Lead Vocal",
+        poll_interval_s=10.0,
+        timeout_s=1200,
+        log=True,
+    ):
+        return run_suno_separate_vocals(
+            task_id=task_id,
+            audio_id=audio_id,
+            audio_url=audio_url,
+            separation_type=separation_type,
+            stem_name=stem_name,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
 # ── Registration ─────────────────────────────────────────────────────────────
 NODE_CLASS_MAPPINGS = {
     "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
@@ -972,6 +1060,8 @@ NODE_CLASS_MAPPINGS = {
     "KIE_ZImage_T2I": KIE_ZImage_T2I,
     "KIE_GrokImagine_Upscale": KIE_GrokImagine_Upscale,
     "KIE_Suno_Extend": KIE_Suno_Extend,
+    "KIE_Suno_Cover": KIE_Suno_Cover,
+    "KIE_Suno_SeparateVocals": KIE_Suno_SeparateVocals,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -996,4 +1086,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_ZImage_T2I": "KIE Z-Image Text-to-Image",
     "KIE_GrokImagine_Upscale": "KIE Grok Imagine Upscale 1080p",
     "KIE_Suno_Extend": "KIE Suno Extend Music",
+    "KIE_Suno_Cover": "KIE Suno Cover Images",
+    "KIE_Suno_SeparateVocals": "KIE Suno Separate Vocals/Stems",
 }

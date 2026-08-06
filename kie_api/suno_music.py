@@ -508,3 +508,233 @@ def run_suno_extend(
         image_tensor_2 = _image_bytes_to_tensor(_download_image(image_urls[1]))
 
     return audio_output_1, audio_output_2, _format_record_for_output(record), image_tensor_1, image_tensor_2
+
+
+
+COVER_GENERATE_URL = "https://api.kie.ai/api/v1/suno/cover/generate"
+COVER_RECORD_URL = "https://api.kie.ai/api/v1/suno/cover/record-info"
+VOCAL_GENERATE_URL = "https://api.kie.ai/api/v1/vocal-removal/generate"
+VOCAL_RECORD_URL = "https://api.kie.ai/api/v1/vocal-removal/record-info"
+
+
+def _post_json(url: str, api_key: str, payload: dict[str, Any]) -> dict[str, Any]:
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    try:
+        response = requests.post(url, headers=headers, json=payload, timeout=60)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Failed to call {url}: {exc}") from exc
+    if response.status_code == 429 or response.status_code >= 500:
+        raise TransientKieError(
+            f"{url} returned HTTP {response.status_code}: {response.text}",
+            status_code=response.status_code,
+        )
+    try:
+        payload_json: Any = response.json()
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"{url} did not return valid JSON.") from exc
+    if payload_json.get("code") != 200:
+        message = payload_json.get("msg") or payload_json.get("message")
+        raise RuntimeError(f"{url} returned error code {payload_json.get('code')}: {message}")
+    return payload_json
+
+
+def _get_json(url: str, api_key: str, params: dict[str, Any]) -> dict[str, Any]:
+    headers = {"Authorization": f"Bearer {api_key}"}
+    try:
+        response = requests.get(url, headers=headers, params=params, timeout=30)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Failed to call {url}: {exc}") from exc
+    if response.status_code == 429 or response.status_code >= 500:
+        raise TransientKieError(
+            f"{url} returned HTTP {response.status_code}: {response.text}",
+            status_code=response.status_code,
+        )
+    try:
+        payload_json: Any = response.json()
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"{url} did not return valid JSON.") from exc
+    if payload_json.get("code") != 200:
+        message = payload_json.get("msg") or payload_json.get("message")
+        raise RuntimeError(f"{url} returned error code {payload_json.get('code')}: {message}")
+    data = payload_json.get("data")
+    if data is None:
+        raise RuntimeError(f"{url} returned no data field.")
+    return data
+
+
+def run_suno_cover(
+    *,
+    task_id: str,
+    poll_interval_s: float = 10.0,
+    timeout_s: int = 900,
+    log: bool = True,
+) -> tuple[torch.Tensor, torch.Tensor, str]:
+    """Generate personalized cover images for a completed Suno music taskId."""
+    task_id = (task_id or "").strip()
+    if not task_id:
+        raise RuntimeError("task_id is required for Suno cover generation.")
+    api_key = _load_api_key()
+    payload = {
+        "taskId": task_id,
+        "callBackUrl": "https://example.com/kie-suno-cover-callback",
+    }
+    create = _post_json(COVER_GENERATE_URL, api_key, payload)
+    cover_task_id = (create.get("data") or {}).get("taskId")
+    if not cover_task_id:
+        # 400 may return existing taskId in some implementations; try parent task
+        raise RuntimeError("cover generate did not return a taskId.")
+    _log(log, f"Suno cover task created: {cover_task_id} (parent={task_id})")
+
+    start = time.time()
+    while True:
+        if time.time() - start > timeout_s:
+            raise RuntimeError(f"Cover task {cover_task_id} timed out after {timeout_s}s.")
+        data = _get_json(COVER_RECORD_URL, api_key, {"taskId": cover_task_id})
+        flag = data.get("successFlag")
+        # 0 pending, 1 success, 2 generating, 3 failed
+        if flag == 1 or str(data.get("status") or "").upper() == "SUCCESS":
+            response = data.get("response") or {}
+            images = response.get("images") or []
+            if not images:
+                raise RuntimeError("Cover completed without images.")
+            img1 = _image_bytes_to_tensor(_download_image(images[0]))
+            img2 = _image_bytes_to_tensor(_download_image(images[1 if len(images) > 1 else 0]))
+            return img1, img2, _format_record_for_output(data)
+        if flag == 3 or str(data.get("status") or "").upper() in {
+            "CREATE_TASK_FAILED",
+            "GENERATE_COVER_FAILED",
+            "FAILED",
+            "ERROR",
+        }:
+            raise RuntimeError(f"Cover task failed: {data.get('errorMessage') or data}")
+        time.sleep(poll_interval_s)
+
+
+def _download_audio_comfy(url: str, name: str = "stem.mp3") -> dict:
+    try:
+        response = requests.get(url, timeout=180)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Failed to download audio: {exc}") from exc
+    if response.status_code != 200:
+        raise RuntimeError(f"Failed to download audio (HTTP {response.status_code}).")
+    audio_output = _audio_bytes_to_comfy_audio(response.content, name)
+    try:
+        import torch as _torch
+        waveform = audio_output.get("waveform")
+        if not isinstance(waveform, _torch.Tensor):
+            waveform = _torch.as_tensor(waveform)
+        if waveform.ndim == 1:
+            waveform = waveform.unsqueeze(0)
+        if waveform.ndim == 2:
+            waveform = waveform.unsqueeze(0)
+        audio_output["waveform"] = waveform
+    except Exception as exc:
+        raise RuntimeError(f"Failed to normalize audio waveform: {exc}") from exc
+    return audio_output
+
+
+def run_suno_separate_vocals(
+    *,
+    task_id: str = "",
+    audio_id: str = "",
+    audio_url: str = "",
+    separation_type: str = "separate_vocal",
+    stem_name: str = "",
+    poll_interval_s: float = 10.0,
+    timeout_s: int = 1200,
+    log: bool = True,
+) -> tuple[dict, dict, str]:
+    """Separate vocals/instrumental (or stems). Returns vocal, instrumental, record JSON.
+
+    For split_stem, instrumental may be empty and vocal may hold the first stem;
+    full URLs remain in record JSON.
+    """
+    separation_type = separation_type or "separate_vocal"
+    if separation_type not in {"separate_vocal", "split_stem", "split_stem_advanced"}:
+        raise RuntimeError("Invalid separation type.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "type": separation_type,
+        "callBackUrl": "https://example.com/kie-suno-vocal-callback",
+    }
+    # API docs require stemName in schema but only advanced needs it meaningfully
+    if stem_name:
+        payload["stemName"] = stem_name
+    elif separation_type == "split_stem_advanced":
+        raise RuntimeError("stemName is required for split_stem_advanced.")
+    else:
+        payload["stemName"] = "Lead Vocal"
+
+    task_id = (task_id or "").strip()
+    audio_id = (audio_id or "").strip()
+    audio_url = (audio_url or "").strip()
+    if audio_url:
+        payload["audioUrl"] = audio_url
+        if audio_id:
+            payload["audioId"] = audio_id
+    elif task_id and audio_id:
+        payload["taskId"] = task_id
+        payload["audioId"] = audio_id
+    else:
+        raise RuntimeError("Provide taskId+audioId, or audioUrl (optional audioId).")
+
+    create = _post_json(VOCAL_GENERATE_URL, api_key, payload)
+    sep_task_id = (create.get("data") or {}).get("taskId")
+    if not sep_task_id:
+        raise RuntimeError("vocal-removal generate did not return a taskId.")
+    _log(log, f"Suno vocal-separation task created: {sep_task_id} type={separation_type}")
+
+    start = time.time()
+    while True:
+        if time.time() - start > timeout_s:
+            raise RuntimeError(f"Vocal separation timed out after {timeout_s}s.")
+        data = _get_json(VOCAL_RECORD_URL, api_key, {"taskId": sep_task_id})
+        status = str(data.get("status") or data.get("state") or "").upper()
+        # some payloads use successFlag
+        flag = data.get("successFlag")
+        if status == "SUCCESS" or flag == 1:
+            response = data.get("response") or {}
+            vocal_url = response.get("vocalUrl") or response.get("vocal_url") or ""
+            instrumental_url = (
+                response.get("instrumentalUrl")
+                or response.get("instrumental_url")
+                or ""
+            )
+            # split_stem may only populate originData
+            if not vocal_url and isinstance(response.get("originData"), list):
+                for item in response["originData"]:
+                    if not isinstance(item, dict):
+                        continue
+                    name = str(item.get("stem_type_group_name") or "").lower()
+                    url = item.get("audio_url") or item.get("audioUrl") or ""
+                    if "vocal" in name and url and not vocal_url:
+                        vocal_url = url
+                    if "instrument" in name and url and not instrumental_url:
+                        instrumental_url = url
+                if not vocal_url:
+                    # first stem as vocal, second as instrumental fallback
+                    urls = [
+                        (i.get("audio_url") or i.get("audioUrl"))
+                        for i in response["originData"]
+                        if isinstance(i, dict)
+                    ]
+                    urls = [u for u in urls if u]
+                    if urls:
+                        vocal_url = urls[0]
+                        instrumental_url = urls[1] if len(urls) > 1 else urls[0]
+            if not vocal_url:
+                raise RuntimeError(f"Separation completed without vocal URL: {response}")
+            if not instrumental_url:
+                instrumental_url = vocal_url
+            vocal = _download_audio_comfy(vocal_url, "vocal.mp3")
+            instrumental = _download_audio_comfy(instrumental_url, "instrumental.mp3")
+            return vocal, instrumental, _format_record_for_output(data)
+        if status in {
+            "CREATE_TASK_FAILED",
+            "GENERATE_AUDIO_FAILED",
+            "CALLBACK_EXCEPTION",
+            "FAILED",
+            "ERROR",
+        } or flag == 3:
+            raise RuntimeError(f"Vocal separation failed: {data}")
+        time.sleep(poll_interval_s)
