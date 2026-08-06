@@ -15,8 +15,11 @@ from .kie_api.suno_music import (
     run_suno_lyrics,
     run_suno_mashup,
     run_suno_midi,
+    run_suno_music_video,
     run_suno_persona,
     run_suno_separate_vocals,
+    run_suno_to_wav,
+    run_suno_upload_cover,
 )
 from .kie_api.jobs import DEFAULT_TIMEOUT_S
 
@@ -1360,6 +1363,148 @@ class KIE_Suno_Lyrics:
         )
 
 
+
+# ── Suno WAV / Music Video / Upload Cover ────────────────────────────────────
+class KIE_Suno_ToWAV:
+    """Convert a generated Suno track to WAV."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "STRING", "STRING")
+    RETURN_NAMES = ("audio", "wav_url", "record_json")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "task_id": ("STRING", {"default": ""}),
+                "audio_id": ("STRING", {"default": ""}),
+            },
+            "optional": {
+                "poll_interval_s": ("FLOAT", {"default": 5.0, "min": 2.0, "max": 60.0}),
+                "timeout_s": ("INT", {"default": 900, "min": 60, "max": 3600}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(self, task_id, audio_id, poll_interval_s=5.0, timeout_s=900, log=True):
+        return run_suno_to_wav(
+            task_id=task_id,
+            audio_id=audio_id,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
+class KIE_Suno_MusicVideo:
+    """Create a visualized MP4 from a generated Suno track."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("video_url", "video_path", "record_json")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "task_id": ("STRING", {"default": ""}),
+                "audio_id": ("STRING", {"default": ""}),
+            },
+            "optional": {
+                "author": ("STRING", {"default": ""}),
+                "domain_name": ("STRING", {"default": ""}),
+                "poll_interval_s": ("FLOAT", {"default": 10.0, "min": 2.0, "max": 60.0}),
+                "timeout_s": ("INT", {"default": 1800, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        task_id,
+        audio_id,
+        author="",
+        domain_name="",
+        poll_interval_s=10.0,
+        timeout_s=1800,
+        log=True,
+    ):
+        return run_suno_music_video(
+            task_id=task_id,
+            audio_id=audio_id,
+            author=author,
+            domain_name=domain_name,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
+class KIE_Suno_UploadCover:
+    """Upload audio URL and generate a styled cover/transform (dual tracks)."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "AUDIO", "STRING", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("audio_1", "audio_2", "record_json", "cover_1", "cover_2")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "upload_url": ("STRING", {"default": ""}),
+                "model": (list(SUNO_MODEL_OPTIONS), {"default": "V5"}),
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+            },
+            "optional": {
+                "custom_mode": ("BOOLEAN", {"default": False}),
+                "instrumental": ("BOOLEAN", {"default": False}),
+                "style": ("STRING", {"default": "Pop"}),
+                "title": ("STRING", {"default": "Cover"}),
+                "negative_tags": ("STRING", {"default": ""}),
+                "persona_id": ("STRING", {"default": ""}),
+                "vocal_gender": (["", "m", "f"], {"default": ""}),
+                "poll_interval_s": ("FLOAT", {"default": 30.0, "min": 5.0, "max": 120.0}),
+                "timeout_s": ("INT", {"default": 1800, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        upload_url,
+        model="V5",
+        prompt="",
+        custom_mode=False,
+        instrumental=False,
+        style="Pop",
+        title="Cover",
+        negative_tags="",
+        persona_id="",
+        vocal_gender="",
+        poll_interval_s=30.0,
+        timeout_s=1800,
+        log=True,
+    ):
+        return run_suno_upload_cover(
+            upload_url=upload_url,
+            model=model,
+            custom_mode=bool(custom_mode),
+            instrumental=bool(instrumental),
+            prompt=prompt,
+            style=style,
+            title=title,
+            negative_tags=negative_tags,
+            persona_id=persona_id,
+            vocal_gender=vocal_gender or None,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
 # ── Registration ─────────────────────────────────────────────────────────────
 NODE_CLASS_MAPPINGS = {
     "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
@@ -1391,6 +1536,9 @@ NODE_CLASS_MAPPINGS = {
     "KIE_Suno_Mashup": KIE_Suno_Mashup,
     "KIE_Suno_AddVocals": KIE_Suno_AddVocals,
     "KIE_Suno_Lyrics": KIE_Suno_Lyrics,
+    "KIE_Suno_ToWAV": KIE_Suno_ToWAV,
+    "KIE_Suno_MusicVideo": KIE_Suno_MusicVideo,
+    "KIE_Suno_UploadCover": KIE_Suno_UploadCover,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -1423,4 +1571,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_Suno_Mashup": "KIE Suno Mashup",
     "KIE_Suno_AddVocals": "KIE Suno Add Vocals",
     "KIE_Suno_Lyrics": "KIE Suno Generate Lyrics",
+    "KIE_Suno_ToWAV": "KIE Suno Convert to WAV",
+    "KIE_Suno_MusicVideo": "KIE Suno Music Video",
+    "KIE_Suno_UploadCover": "KIE Suno Upload & Cover",
 }

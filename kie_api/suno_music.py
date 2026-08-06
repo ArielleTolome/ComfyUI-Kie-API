@@ -1039,3 +1039,201 @@ def run_suno_lyrics(
         }:
             raise RuntimeError(f"Lyrics failed: {data.get('errorMessage') or data}")
         time.sleep(poll_interval_s)
+
+
+
+WAV_GENERATE_URL = "https://api.kie.ai/api/v1/wav/generate"
+WAV_RECORD_URL = "https://api.kie.ai/api/v1/wav/record-info"
+MP4_GENERATE_URL = "https://api.kie.ai/api/v1/mp4/generate"
+MP4_RECORD_URL = "https://api.kie.ai/api/v1/mp4/record-info"
+UPLOAD_COVER_URL = "https://api.kie.ai/api/v1/generate/upload-cover"
+
+
+def run_suno_to_wav(
+    *,
+    task_id: str,
+    audio_id: str,
+    poll_interval_s: float = 5.0,
+    timeout_s: int = 900,
+    log: bool = True,
+) -> tuple[dict, str, str]:
+    """Convert a generated track to WAV. Returns (AUDIO, wav_url, record_json)."""
+    task_id = (task_id or "").strip()
+    audio_id = (audio_id or "").strip()
+    if not task_id or not audio_id:
+        raise RuntimeError("task_id and audio_id are required for WAV conversion.")
+    api_key = _load_api_key()
+    payload = {
+        "taskId": task_id,
+        "audioId": audio_id,
+        "callBackUrl": "https://example.com/kie-suno-wav-callback",
+    }
+    create = _post_json(WAV_GENERATE_URL, api_key, payload)
+    wav_task = (create.get("data") or {}).get("taskId")
+    if not wav_task:
+        raise RuntimeError("WAV generate did not return taskId.")
+    _log(log, f"Suno WAV task created: {wav_task}")
+    start = time.time()
+    while True:
+        if time.time() - start > timeout_s:
+            raise RuntimeError(f"WAV conversion timed out after {timeout_s}s.")
+        data = _get_json(WAV_RECORD_URL, api_key, {"taskId": wav_task})
+        # successFlag or status or nested response
+        flag = str(data.get("successFlag") or data.get("status") or data.get("state") or "").upper()
+        response = data.get("response") or {}
+        wav_url = (
+            response.get("audioWavUrl")
+            or response.get("audio_wav_url")
+            or data.get("audioWavUrl")
+            or data.get("audio_wav_url")
+            or ""
+        )
+        if flag in {"SUCCESS", "COMPLETE", "COMPLETED", "1"} or (wav_url and flag not in {"PENDING", "0", ""}):
+            if not wav_url:
+                if flag in {"SUCCESS", "COMPLETE", "COMPLETED", "1"}:
+                    raise RuntimeError(f"WAV complete without URL: {data}")
+            else:
+                audio = _download_audio_comfy(wav_url, "track.wav")
+                return audio, wav_url, _format_record_for_output(data)
+        if flag in {
+            "CREATE_TASK_FAILED",
+            "GENERATE_WAV_FAILED",
+            "CALLBACK_EXCEPTION",
+            "FAILED",
+            "ERROR",
+            "2",
+            "3",
+        }:
+            raise RuntimeError(f"WAV conversion failed: {data}")
+        time.sleep(poll_interval_s)
+
+
+def run_suno_music_video(
+    *,
+    task_id: str,
+    audio_id: str,
+    author: str = "",
+    domain_name: str = "",
+    poll_interval_s: float = 10.0,
+    timeout_s: int = 1800,
+    log: bool = True,
+) -> tuple[str, str, str]:
+    """Create a visualized music video. Returns (video_url, video_path_or_empty, record_json)."""
+    task_id = (task_id or "").strip()
+    audio_id = (audio_id or "").strip()
+    if not task_id or not audio_id:
+        raise RuntimeError("task_id and audio_id are required for music video.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "taskId": task_id,
+        "audioId": audio_id,
+        "callBackUrl": "https://example.com/kie-suno-mp4-callback",
+    }
+    if (author or "").strip():
+        payload["author"] = author.strip()[:50]
+    if (domain_name or "").strip():
+        payload["domainName"] = domain_name.strip()[:50]
+    create = _post_json(MP4_GENERATE_URL, api_key, payload)
+    mp4_task = (create.get("data") or {}).get("taskId")
+    if not mp4_task:
+        raise RuntimeError("MP4 generate did not return taskId.")
+    _log(log, f"Suno music-video task created: {mp4_task}")
+    start = time.time()
+    while True:
+        if time.time() - start > timeout_s:
+            raise RuntimeError(f"Music video timed out after {timeout_s}s.")
+        data = _get_json(MP4_RECORD_URL, api_key, {"taskId": mp4_task})
+        flag = str(data.get("successFlag") or data.get("status") or data.get("state") or "").upper()
+        response = data.get("response") or {}
+        video_url = (
+            response.get("videoUrl")
+            or response.get("video_url")
+            or data.get("videoUrl")
+            or data.get("video_url")
+            or ""
+        )
+        if video_url and flag in {"SUCCESS", "COMPLETE", "COMPLETED", "1", ""}:
+            try:
+                r = requests.get(video_url, timeout=300)
+                if r.status_code == 200:
+                    import tempfile
+                    from pathlib import Path as _P
+                    td = _P(tempfile.gettempdir()) / "kie_suno_mp4"
+                    td.mkdir(parents=True, exist_ok=True)
+                    out = td / f"{mp4_task}.mp4"
+                    out.write_bytes(r.content)
+                    return video_url, str(out), _format_record_for_output(data)
+            except Exception as exc:
+                _log(log, f"Video download warning: {exc}")
+                return video_url, "", _format_record_for_output(data)
+        if flag in {
+            "CREATE_TASK_FAILED",
+            "GENERATE_MP4_FAILED",
+            "FAILED",
+            "ERROR",
+            "2",
+            "3",
+        }:
+            raise RuntimeError(f"Music video failed: {data}")
+        if video_url and flag == "SUCCESS":
+            return video_url, "", _format_record_for_output(data)
+        time.sleep(poll_interval_s)
+
+
+def run_suno_upload_cover(
+    *,
+    upload_url: str,
+    model: str = "V5",
+    custom_mode: bool = False,
+    instrumental: bool = False,
+    prompt: str = "",
+    style: str = "",
+    title: str = "",
+    negative_tags: str = "",
+    persona_id: str = "",
+    vocal_gender: str | None = None,
+    poll_interval_s: float = 30.0,
+    timeout_s: int = 1800,
+    log: bool = True,
+) -> tuple:
+    """Cover/transform an uploaded audio URL into a new dual-track style."""
+    if model not in MODEL_OPTIONS:
+        raise RuntimeError("Invalid model.")
+    upload_url = (upload_url or "").strip()
+    if not upload_url:
+        raise RuntimeError("upload_url is required.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "uploadUrl": upload_url,
+        "customMode": bool(custom_mode),
+        "instrumental": bool(instrumental),
+        "model": model,
+        "callBackUrl": "https://example.com/kie-suno-upload-cover-callback",
+        "prompt": (prompt or "").strip() or " ",
+    }
+    if custom_mode:
+        payload["style"] = (style or "").strip() or "Pop"
+        payload["title"] = (title or "").strip() or "Cover"
+        if not instrumental and not (prompt or "").strip():
+            raise RuntimeError("prompt required in customMode when instrumental is false.")
+        if prompt:
+            payload["prompt"] = prompt.strip()
+        if persona_id.strip():
+            payload["personaId"] = persona_id.strip()
+        if vocal_gender in ("m", "f"):
+            payload["vocalGender"] = vocal_gender
+    else:
+        if not (prompt or "").strip():
+            raise RuntimeError("prompt is required when customMode is false.")
+        payload["prompt"] = prompt.strip()
+    if negative_tags.strip():
+        payload["negativeTags"] = negative_tags.strip()
+    create = _post_json(UPLOAD_COVER_URL, api_key, payload)
+    task_id = (create.get("data") or {}).get("taskId")
+    if not task_id:
+        raise RuntimeError("upload-cover did not return taskId.")
+    _log(log, f"Suno upload-cover task created: {task_id}")
+    record = _poll_music_until_complete(
+        api_key, task_id, poll_interval_s=poll_interval_s, timeout_s=timeout_s, log=log
+    )
+    return _finish_dual_audio_from_record(record, log=log)

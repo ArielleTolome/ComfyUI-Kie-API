@@ -253,6 +253,7 @@ Related docs:
 - [`web/docs/KIE_Kling3_Motion_I2V_Spec.md`](web/docs/KIE_Kling3_Motion_I2V_Spec.md)
 
 ## Changelog
+- 2026-08-06: **v0.12.0** — KIE_Suno_ToWAV, MusicVideo, UploadCover.
 - 2026-08-06: **v0.11.0** — KIE_Suno_Mashup, AddVocals, Lyrics.
 - 2026-08-06: **v0.10.0** — KIE_ElevenLabs_TTS (multilingual v2) + generic audio job runner.
 - 2026-08-06: **v0.9.0** — KIE_Suno_MIDI + KIE_Suno_Persona.
