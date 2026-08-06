@@ -519,24 +519,19 @@ class KIE_Kling3Turbo_T2V:
             "required": {
                 "prompt": ("STRING", {"multiline": True, "default": ""}),
                 "aspect_ratio": (["16:9", "9:16", "1:1"], {"default": "9:16"}),
-                "duration": (["5", "10"], {"default": "5"}),
+                "duration": ([str(i) for i in range(3, 16)], {"default": "5"}),
+                "resolution": (["720p", "1080p"], {"default": "720p"}),
             },
-            "optional": {
-                "negative_prompt": ("STRING", {"multiline": True, "default": ""}),
-                "cfg_scale": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}),
-                **_common_timeout_inputs(),
-            },
+            "optional": _common_timeout_inputs(),
         }
 
-    def execute(self, prompt, aspect_ratio, duration, negative_prompt="", cfg_scale=0.5,
+    def execute(self, prompt, aspect_ratio, duration, resolution,
                 poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
         fields = {
             "aspect_ratio": aspect_ratio,
             "duration": str(duration),
-            "cfg_scale": float(cfg_scale),
+            "resolution": resolution,
         }
-        if negative_prompt.strip():
-            fields["negative_prompt"] = negative_prompt.strip()
         video = run_kie_video_job(
             model="kling/v3-turbo-text-to-video",
             prompt=prompt,
@@ -563,24 +558,21 @@ class KIE_Kling3Turbo_I2V:
             "required": {
                 "prompt": ("STRING", {"multiline": True, "default": ""}),
                 "image": ("IMAGE",),
-                "duration": (["5", "10"], {"default": "5"}),
+                "duration": ([str(i) for i in range(3, 16)], {"default": "5"}),
+                "resolution": (["720p", "1080p"], {"default": "720p"}),
             },
             "optional": {
-                "negative_prompt": ("STRING", {"multiline": True, "default": ""}),
-                "cfg_scale": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}),
                 "tail_image": ("IMAGE",),
                 **_common_timeout_inputs(),
             },
         }
 
-    def execute(self, prompt, image, duration, negative_prompt="", cfg_scale=0.5, tail_image=None,
+    def execute(self, prompt, image, duration, resolution, tail_image=None,
                 poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
         fields = {
             "duration": str(duration),
-            "cfg_scale": float(cfg_scale),
+            "resolution": resolution,
         }
-        if negative_prompt.strip():
-            fields["negative_prompt"] = negative_prompt.strip()
         video = run_kie_video_job(
             model="kling/v3-turbo-image-to-video",
             prompt=prompt,
@@ -588,7 +580,7 @@ class KIE_Kling3Turbo_I2V:
             first_frame=image,
             last_frame=tail_image,
             first_frame_field="image_url",
-            last_frame_field="tail_image_url",
+            last_frame_field="image_tail_url",
             prompt_max_length=2500,
             poll_interval_s=poll_interval_s,
             timeout_s=timeout_s,
@@ -706,6 +698,191 @@ class KIE_GrokImagine_Upscale:
         return (video,)
 
 
+
+# ── Kling AI Avatar ──────────────────────────────────────────────────────────
+class KIE_KlingAIAvatar:
+    """Kling AI Avatar Pro/Standard — talking-head from image + audio."""
+
+    CATEGORY = "KIE/Video/Kling"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "image": ("IMAGE",),
+                "audio": ("AUDIO",),
+                "model": (["kling/ai-avatar-pro", "kling/ai-avatar-standard"], {"default": "kling/ai-avatar-pro"}),
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+            },
+            "optional": _common_timeout_inputs(),
+        }
+
+    def execute(self, image, audio, model, prompt="",
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        # Avatar API requires image_url + audio_url (strings). Use generic with custom fields.
+        from .kie_api.generic_media import run_kie_video_job
+        video = run_kie_video_job(
+            model=model,
+            prompt=prompt if prompt.strip() else " ",
+            input_fields={},
+            first_frame=image,
+            reference_audio=audio,
+            first_frame_field="image_url",
+            reference_audio_field="audio_url",
+            require_prompt=False,
+            prompt_max_length=5000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label=f"Kling Avatar ({model})",
+        )
+        return (video,)
+
+
+# ── HappyHorse video-edit ────────────────────────────────────────────────────
+class KIE_HappyHorse_VideoEdit:
+    CATEGORY = "KIE/Video/HappyHorse"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "video": ("VIDEO",),
+                "resolution": (["720p", "1080p"], {"default": "1080p"}),
+                "audio_setting": (["auto", "origin"], {"default": "auto"}),
+            },
+            "optional": {
+                "reference_images": ("IMAGE",),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 2147483647}),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, video, resolution, audio_setting, reference_images=None, seed=0,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        fields = {
+            "resolution": resolution,
+            "audio_setting": audio_setting,
+        }
+        if seed:
+            fields["seed"] = int(seed)
+        video_out = run_kie_video_job(
+            model="happyhorse/video-edit",
+            prompt=prompt,
+            input_fields=fields,
+            reference_video=video,
+            reference_images=reference_images,
+            reference_video_field="video_url",
+            reference_images_field="reference_image",
+            max_ref_images=5,
+            prompt_max_length=5000,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="HappyHorse Video Edit",
+        )
+        return (video_out,)
+
+
+# ── Kling 2.1 Master (still useful legacy) ───────────────────────────────────
+class KIE_Kling21Master_T2V:
+    CATEGORY = "KIE/Video/Kling"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "aspect_ratio": (["16:9", "9:16", "1:1"], {"default": "9:16"}),
+                "duration": (["5", "10"], {"default": "5"}),
+            },
+            "optional": {
+                "negative_prompt": ("STRING", {"multiline": True, "default": ""}),
+                "cfg_scale": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, aspect_ratio, duration, negative_prompt="", cfg_scale=0.5,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        fields = {
+            "aspect_ratio": aspect_ratio,
+            "duration": str(duration),
+            "cfg_scale": float(cfg_scale),
+        }
+        if negative_prompt.strip():
+            fields["negative_prompt"] = negative_prompt.strip()
+        video = run_kie_video_job(
+            model="kling/v2-1-master-text-to-video",
+            prompt=prompt,
+            input_fields=fields,
+            prompt_max_length=2500,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Kling 2.1 Master T2V",
+        )
+        return (video,)
+
+
+class KIE_Kling21Master_I2V:
+    CATEGORY = "KIE/Video/Kling"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("VIDEO",)
+    RETURN_NAMES = ("video",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "image": ("IMAGE",),
+                "duration": (["5", "10"], {"default": "5"}),
+            },
+            "optional": {
+                "negative_prompt": ("STRING", {"multiline": True, "default": ""}),
+                "cfg_scale": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}),
+                **_common_timeout_inputs(),
+            },
+        }
+
+    def execute(self, prompt, image, duration, negative_prompt="", cfg_scale=0.5,
+                poll_interval_s=5.0, timeout_s=DEFAULT_TIMEOUT_S, log=True, retry_on_fail=True):
+        fields = {
+            "duration": str(duration),
+            "cfg_scale": float(cfg_scale),
+        }
+        if negative_prompt.strip():
+            fields["negative_prompt"] = negative_prompt.strip()
+        video = run_kie_video_job(
+            model="kling/v2-1-master-image-to-video",
+            prompt=prompt,
+            input_fields=fields,
+            first_frame=image,
+            first_frame_field="image_url",
+            prompt_max_length=2500,
+            poll_interval_s=poll_interval_s,
+            timeout_s=timeout_s,
+            log=log,
+            retry_on_fail=retry_on_fail,
+            label="Kling 2.1 Master I2V",
+        )
+        return (video,)
+
+
 # ── Registration ─────────────────────────────────────────────────────────────
 NODE_CLASS_MAPPINGS = {
     "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
@@ -719,8 +896,12 @@ NODE_CLASS_MAPPINGS = {
     "KIE_HappyHorse11_T2V": KIE_HappyHorse11_T2V,
     "KIE_HappyHorse11_I2V": KIE_HappyHorse11_I2V,
     "KIE_HappyHorse11_R2V": KIE_HappyHorse11_R2V,
+    "KIE_HappyHorse_VideoEdit": KIE_HappyHorse_VideoEdit,
     "KIE_Kling3Turbo_T2V": KIE_Kling3Turbo_T2V,
     "KIE_Kling3Turbo_I2V": KIE_Kling3Turbo_I2V,
+    "KIE_KlingAIAvatar": KIE_KlingAIAvatar,
+    "KIE_Kling21Master_T2V": KIE_Kling21Master_T2V,
+    "KIE_Kling21Master_I2V": KIE_Kling21Master_I2V,
     "KIE_Flux2_T2I": KIE_Flux2_T2I,
     "KIE_ZImage_T2I": KIE_ZImage_T2I,
     "KIE_GrokImagine_Upscale": KIE_GrokImagine_Upscale,
@@ -738,8 +919,12 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_HappyHorse11_T2V": "KIE HappyHorse 1.1 Text-to-Video",
     "KIE_HappyHorse11_I2V": "KIE HappyHorse 1.1 Image-to-Video",
     "KIE_HappyHorse11_R2V": "KIE HappyHorse 1.1 Reference-to-Video",
+    "KIE_HappyHorse_VideoEdit": "KIE HappyHorse Video Edit",
     "KIE_Kling3Turbo_T2V": "KIE Kling 3 Turbo Text-to-Video",
     "KIE_Kling3Turbo_I2V": "KIE Kling 3 Turbo Image-to-Video",
+    "KIE_KlingAIAvatar": "KIE Kling AI Avatar",
+    "KIE_Kling21Master_T2V": "KIE Kling 2.1 Master Text-to-Video",
+    "KIE_Kling21Master_I2V": "KIE Kling 2.1 Master Image-to-Video",
     "KIE_Flux2_T2I": "KIE Flux-2 Text-to-Image",
     "KIE_ZImage_T2I": "KIE Z-Image Text-to-Image",
     "KIE_GrokImagine_Upscale": "KIE Grok Imagine Upscale 1080p",

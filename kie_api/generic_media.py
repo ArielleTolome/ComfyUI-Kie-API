@@ -179,11 +179,20 @@ def run_kie_video_job(
             if reference_video is not None:
                 _log(log, f"Uploading reference video for {tag}...")
                 vbytes, _src = _coerce_video_to_mp4_bytes(reference_video)
-                payload_input[reference_video_field] = [_upload_video(api_key, vbytes)]
+                vurl = _upload_video(api_key, vbytes)
+                # singular *_url fields take a string; plural *_urls take a list
+                if reference_video_field.endswith("_urls"):
+                    payload_input[reference_video_field] = [vurl]
+                else:
+                    payload_input[reference_video_field] = vurl
             if reference_audio is not None:
                 _log(log, f"Uploading reference audio for {tag}...")
                 abytes, _src = _coerce_audio_to_wav_bytes(reference_audio)
-                payload_input[reference_audio_field] = [_upload_audio(api_key, abytes)]
+                aurl = _upload_audio(api_key, abytes)
+                if reference_audio_field.endswith("_urls"):
+                    payload_input[reference_audio_field] = [aurl]
+                else:
+                    payload_input[reference_audio_field] = aurl
 
             payload = {"model": model, "input": payload_input}
             _log(log, f"Creating {tag} task...")
