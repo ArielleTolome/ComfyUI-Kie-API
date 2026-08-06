@@ -9,8 +9,11 @@ from __future__ import annotations
 from .kie_api.generic_media import run_kie_audio_job, run_kie_image_job, run_kie_video_job
 from .kie_api.suno_music import (
     MODEL_OPTIONS as SUNO_MODEL_OPTIONS,
+    run_suno_add_vocals,
     run_suno_cover,
     run_suno_extend,
+    run_suno_lyrics,
+    run_suno_mashup,
     run_suno_midi,
     run_suno_persona,
     run_suno_separate_vocals,
@@ -1202,6 +1205,161 @@ class KIE_ElevenLabs_TTS:
         )
 
 
+
+# ── Suno Mashup / Add Vocals / Lyrics ────────────────────────────────────────
+class KIE_Suno_Mashup:
+    """Mashup two audio URLs into a new dual-track generation."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "AUDIO", "STRING", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("audio_1", "audio_2", "record_json", "cover_1", "cover_2")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "upload_url_1": ("STRING", {"default": ""}),
+                "upload_url_2": ("STRING", {"default": ""}),
+                "model": (list(SUNO_MODEL_OPTIONS), {"default": "V5"}),
+            },
+            "optional": {
+                "custom_mode": ("BOOLEAN", {"default": False}),
+                "instrumental": ("BOOLEAN", {"default": False}),
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "style": ("STRING", {"default": "Pop"}),
+                "title": ("STRING", {"default": "Mashup"}),
+                "vocal_gender": (["", "m", "f"], {"default": ""}),
+                "poll_interval_s": ("FLOAT", {"default": 30.0, "min": 5.0, "max": 120.0}),
+                "timeout_s": ("INT", {"default": 1800, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        upload_url_1,
+        upload_url_2,
+        model="V5",
+        custom_mode=False,
+        instrumental=False,
+        prompt="",
+        style="Pop",
+        title="Mashup",
+        vocal_gender="",
+        poll_interval_s=30.0,
+        timeout_s=1800,
+        log=True,
+    ):
+        return run_suno_mashup(
+            upload_url_1=upload_url_1,
+            upload_url_2=upload_url_2,
+            model=model,
+            custom_mode=bool(custom_mode),
+            instrumental=bool(instrumental),
+            prompt=prompt,
+            style=style,
+            title=title,
+            vocal_gender=vocal_gender or None,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
+class KIE_Suno_AddVocals:
+    """Add vocals to an uploaded audio/instrumental URL."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "AUDIO", "STRING", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("audio_1", "audio_2", "record_json", "cover_1", "cover_2")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "upload_url": ("STRING", {"default": ""}),
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "title": ("STRING", {"default": ""}),
+                "style": ("STRING", {"default": "Pop"}),
+                "model": (["V4_5PLUS", "V5", "V5_5"], {"default": "V5"}),
+            },
+            "optional": {
+                "negative_tags": ("STRING", {"default": ""}),
+                "vocal_gender": (["", "m", "f"], {"default": ""}),
+                "style_weight": ("FLOAT", {"default": 0.65, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "weirdness_constraint": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "audio_weight": ("FLOAT", {"default": 0.65, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "poll_interval_s": ("FLOAT", {"default": 30.0, "min": 5.0, "max": 120.0}),
+                "timeout_s": ("INT", {"default": 1800, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        upload_url,
+        prompt,
+        title,
+        style="Pop",
+        model="V5",
+        negative_tags="",
+        vocal_gender="",
+        style_weight=0.65,
+        weirdness_constraint=0.5,
+        audio_weight=0.65,
+        poll_interval_s=30.0,
+        timeout_s=1800,
+        log=True,
+    ):
+        return run_suno_add_vocals(
+            upload_url=upload_url,
+            prompt=prompt,
+            title=title,
+            style=style,
+            negative_tags=negative_tags,
+            model=model,
+            vocal_gender=vocal_gender or None,
+            style_weight=float(style_weight),
+            weirdness_constraint=float(weirdness_constraint),
+            audio_weight=float(audio_weight),
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
+class KIE_Suno_Lyrics:
+    """Generate lyric variations from a short prompt (max 200 chars)."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("lyrics_1", "lyrics_2", "record_json")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+            },
+            "optional": {
+                "poll_interval_s": ("FLOAT", {"default": 5.0, "min": 2.0, "max": 60.0}),
+                "timeout_s": ("INT", {"default": 600, "min": 30, "max": 3600}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(self, prompt, poll_interval_s=5.0, timeout_s=600, log=True):
+        return run_suno_lyrics(
+            prompt=prompt,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
 # ── Registration ─────────────────────────────────────────────────────────────
 NODE_CLASS_MAPPINGS = {
     "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
@@ -1230,6 +1388,9 @@ NODE_CLASS_MAPPINGS = {
     "KIE_Suno_MIDI": KIE_Suno_MIDI,
     "KIE_Suno_Persona": KIE_Suno_Persona,
     "KIE_ElevenLabs_TTS": KIE_ElevenLabs_TTS,
+    "KIE_Suno_Mashup": KIE_Suno_Mashup,
+    "KIE_Suno_AddVocals": KIE_Suno_AddVocals,
+    "KIE_Suno_Lyrics": KIE_Suno_Lyrics,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -1259,4 +1420,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_Suno_MIDI": "KIE Suno Generate MIDI",
     "KIE_Suno_Persona": "KIE Suno Generate Persona",
     "KIE_ElevenLabs_TTS": "KIE ElevenLabs TTS Multilingual v2",
+    "KIE_Suno_Mashup": "KIE Suno Mashup",
+    "KIE_Suno_AddVocals": "KIE Suno Add Vocals",
+    "KIE_Suno_Lyrics": "KIE Suno Generate Lyrics",
 }

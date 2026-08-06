@@ -824,3 +824,218 @@ def run_suno_persona(
         raise RuntimeError(f"Persona generate returned no personaId: {result}")
     _log(log, f"Suno Persona created: {persona_id} ({name})")
     return str(persona_id), _format_record_for_output(data if data else result)
+
+
+
+MASHUP_URL = "https://api.kie.ai/api/v1/generate/mashup"
+ADD_VOCALS_URL = "https://api.kie.ai/api/v1/generate/add-vocals"
+LYRICS_URL = "https://api.kie.ai/api/v1/lyrics"
+LYRICS_RECORD_URL = "https://api.kie.ai/api/v1/lyrics/record-info"
+
+
+def _finish_dual_audio_from_record(record: dict[str, Any], *, log: bool) -> tuple:
+    """Download dual audio + covers from a completed music record."""
+    audio_urls = _extract_audio_urls(record)
+    if len(audio_urls) < 1:
+        raise RuntimeError("No audio_url in record-info response.")
+    if len(audio_urls) < 2:
+        audio_urls = [audio_urls[0], audio_urls[0]]
+    try:
+        response_1 = requests.get(audio_urls[0], timeout=180)
+        response_2 = requests.get(audio_urls[1], timeout=180)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Failed to download audio: {exc}") from exc
+    if response_1.status_code != 200 or response_2.status_code != 200:
+        raise RuntimeError("Failed to download audio files.")
+    audio_output_1 = _audio_bytes_to_comfy_audio(response_1.content, "audio_1.mp3")
+    audio_output_2 = _audio_bytes_to_comfy_audio(response_2.content, "audio_2.mp3")
+    try:
+        import torch as _torch
+        for audio_output in (audio_output_1, audio_output_2):
+            waveform = audio_output.get("waveform")
+            if not isinstance(waveform, _torch.Tensor):
+                waveform = _torch.as_tensor(waveform)
+            if waveform.ndim == 1:
+                waveform = waveform.unsqueeze(0)
+            if waveform.ndim == 2:
+                waveform = waveform.unsqueeze(0)
+            audio_output["waveform"] = waveform
+    except Exception as exc:
+        raise RuntimeError(f"Failed to normalize audio waveform: {exc}") from exc
+
+    image_urls = _extract_image_urls(record)
+    if len(image_urls) < 1:
+        blank = torch.zeros((1, 64, 64, 3), dtype=torch.float32)
+        image_tensor_1 = blank
+        image_tensor_2 = blank.clone()
+    else:
+        if len(image_urls) < 2:
+            image_urls = [image_urls[0], image_urls[0]]
+        image_tensor_1 = _image_bytes_to_tensor(_download_image(image_urls[0]))
+        image_tensor_2 = _image_bytes_to_tensor(_download_image(image_urls[1]))
+    return audio_output_1, audio_output_2, _format_record_for_output(record), image_tensor_1, image_tensor_2
+
+
+def run_suno_mashup(
+    *,
+    upload_url_1: str,
+    upload_url_2: str,
+    model: str = "V5",
+    custom_mode: bool = False,
+    instrumental: bool = False,
+    prompt: str = "",
+    style: str = "",
+    title: str = "",
+    vocal_gender: str | None = None,
+    poll_interval_s: float = 30.0,
+    timeout_s: int = 1800,
+    log: bool = True,
+) -> tuple:
+    """Mashup exactly 2 audio URLs into a new dual-track generation."""
+    if model not in MODEL_OPTIONS:
+        raise RuntimeError("Invalid model.")
+    u1 = (upload_url_1 or "").strip()
+    u2 = (upload_url_2 or "").strip()
+    if not u1 or not u2:
+        raise RuntimeError("upload_url_1 and upload_url_2 are required.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "uploadUrlList": [u1, u2],
+        "customMode": bool(custom_mode),
+        "instrumental": bool(instrumental),
+        "model": model,
+        "callBackUrl": "https://example.com/kie-suno-mashup-callback",
+        "style": (style or "").strip() or "Pop",
+        "title": (title or "").strip() or "Mashup",
+    }
+    if custom_mode:
+        if not instrumental and not (prompt or "").strip():
+            raise RuntimeError("prompt required in customMode when instrumental is false.")
+        if prompt:
+            payload["prompt"] = prompt.strip()
+        if vocal_gender in ("m", "f"):
+            payload["vocalGender"] = vocal_gender
+    else:
+        if not (prompt or "").strip():
+            raise RuntimeError("prompt is required when customMode is false.")
+        payload["prompt"] = prompt.strip()
+    create = _post_json(MASHUP_URL, api_key, payload)
+    task_id = (create.get("data") or {}).get("taskId")
+    if not task_id:
+        raise RuntimeError("mashup did not return taskId.")
+    _log(log, f"Suno mashup task created: {task_id}")
+    record = _poll_music_until_complete(
+        api_key, task_id, poll_interval_s=poll_interval_s, timeout_s=timeout_s, log=log
+    )
+    return _finish_dual_audio_from_record(record, log=log)
+
+
+def run_suno_add_vocals(
+    *,
+    upload_url: str,
+    prompt: str,
+    title: str,
+    style: str,
+    negative_tags: str = "",
+    model: str = "V5",
+    vocal_gender: str | None = None,
+    style_weight: float | None = None,
+    weirdness_constraint: float | None = None,
+    audio_weight: float | None = None,
+    poll_interval_s: float = 30.0,
+    timeout_s: int = 1800,
+    log: bool = True,
+) -> tuple:
+    """Add vocals to an uploaded instrumental/audio URL."""
+    if model not in {"V4_5PLUS", "V5", "V5_5"}:
+        raise RuntimeError("add-vocals model must be V4_5PLUS, V5, or V5_5.")
+    upload_url = (upload_url or "").strip()
+    prompt = (prompt or "").strip()
+    title = (title or "").strip()
+    style = (style or "").strip()
+    if not upload_url or not prompt or not title or not style:
+        raise RuntimeError("upload_url, prompt, title, and style are required.")
+    api_key = _load_api_key()
+    payload: dict[str, Any] = {
+        "uploadUrl": upload_url,
+        "prompt": prompt,
+        "title": title,
+        "style": style,
+        "negativeTags": (negative_tags or "").strip() or " ",
+        "model": model,
+        "callBackUrl": "https://example.com/kie-suno-add-vocals-callback",
+    }
+    if vocal_gender in ("m", "f"):
+        payload["vocalGender"] = vocal_gender
+    if style_weight is not None:
+        payload["styleWeight"] = float(style_weight)
+    if weirdness_constraint is not None:
+        payload["weirdnessConstraint"] = float(weirdness_constraint)
+    if audio_weight is not None:
+        payload["audioWeight"] = float(audio_weight)
+    create = _post_json(ADD_VOCALS_URL, api_key, payload)
+    task_id = (create.get("data") or {}).get("taskId")
+    if not task_id:
+        raise RuntimeError("add-vocals did not return taskId.")
+    _log(log, f"Suno add-vocals task created: {task_id}")
+    record = _poll_music_until_complete(
+        api_key, task_id, poll_interval_s=poll_interval_s, timeout_s=timeout_s, log=log
+    )
+    return _finish_dual_audio_from_record(record, log=log)
+
+
+def run_suno_lyrics(
+    *,
+    prompt: str,
+    poll_interval_s: float = 5.0,
+    timeout_s: int = 600,
+    log: bool = True,
+) -> tuple[str, str, str]:
+    """Generate lyric variations. Returns (lyrics_1, lyrics_2, record_json)."""
+    prompt = (prompt or "").strip()
+    if not prompt:
+        raise RuntimeError("prompt is required for lyrics generation.")
+    if len(prompt) > 200:
+        raise RuntimeError("lyrics prompt max is 200 characters.")
+    api_key = _load_api_key()
+    payload = {
+        "prompt": prompt,
+        "callBackUrl": "https://example.com/kie-suno-lyrics-callback",
+    }
+    create = _post_json(LYRICS_URL, api_key, payload)
+    task_id = (create.get("data") or {}).get("taskId")
+    if not task_id:
+        raise RuntimeError("lyrics did not return taskId.")
+    _log(log, f"Suno lyrics task created: {task_id}")
+    start = time.time()
+    while True:
+        if time.time() - start > timeout_s:
+            raise RuntimeError(f"Lyrics task timed out after {timeout_s}s.")
+        data = _get_json(LYRICS_RECORD_URL, api_key, {"taskId": task_id})
+        status = str(data.get("status") or "").upper()
+        if status == "SUCCESS":
+            response = data.get("response") or {}
+            items = response.get("data") or []
+            texts: list[str] = []
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                title = item.get("title") or ""
+                text = item.get("text") or ""
+                if text:
+                    texts.append(f"# {title}\n{text}" if title else text)
+            if not texts:
+                raise RuntimeError("Lyrics completed with empty content.")
+            l1 = texts[0]
+            l2 = texts[1] if len(texts) > 1 else texts[0]
+            return l1, l2, _format_record_for_output(data)
+        if status in {
+            "CREATE_TASK_FAILED",
+            "GENERATE_LYRICS_FAILED",
+            "CALLBACK_EXCEPTION",
+            "SENSITIVE_WORD_ERROR",
+            "FAILED",
+            "ERROR",
+        }:
+            raise RuntimeError(f"Lyrics failed: {data.get('errorMessage') or data}")
+        time.sleep(poll_interval_s)
