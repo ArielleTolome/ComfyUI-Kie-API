@@ -6,7 +6,7 @@ Covers high-value models from docs.kie.ai that were missing from the pack:
 """
 from __future__ import annotations
 
-from .kie_api.generic_media import run_kie_image_job, run_kie_video_job
+from .kie_api.generic_media import run_kie_audio_job, run_kie_image_job, run_kie_video_job
 from .kie_api.suno_music import (
     MODEL_OPTIONS as SUNO_MODEL_OPTIONS,
     run_suno_cover,
@@ -1121,6 +1121,87 @@ class KIE_Suno_Persona:
         )
 
 
+
+# ── ElevenLabs TTS ───────────────────────────────────────────────────────────
+_ELEVEN_VOICES = [
+    ("EkK5I93UQWFDigLMpZcX", "James"),
+    ("Z3R5wn05IrDiVCyEkUrK", "Arabella"),
+    ("NNl6r8mD7vthiJatiJt1", "Bradford"),
+    ("YOq2y2Up4RgXP2HyXjE5", "Xavier"),
+    ("B8gJV1IhpuegLxdpXFOE", "Kuon"),
+    ("2zRM7PkgwBPiau2jvVXc", "Monika Sogam"),
+    ("1SM7GgM6IMuvQlz2BwM3", "Mark Casual"),
+    ("5l5f8iK3YPeGga21rQIX", "Adeline"),
+    ("scOwDtmlUjD3prqpp97I", "Sam"),
+    ("NOpBlnGInO9m6vDvFkFC", "Spuds Oxley"),
+    ("BZgkqPqms7Kj9ulSkVzn", "Eve"),
+    ("TX3LPaxmHKxFdv7VOQHJ", "Liam"),
+    ("N2lVS1w4EtoT3dr4eOWO", "Callum"),
+    ("FGY2WhTYpPnrIDTdsKH5", "Laura"),
+    ("UgBBYS2sOqTuMpoF3BR0", "Mark Natural"),
+    ("hpp4J3VqNfWAUOO0d1Us", "Bella"),
+    ("nPczCjzI2devNBz1zQrb", "Brian"),
+]
+_ELEVEN_VOICE_IDS = [v[0] for v in _ELEVEN_VOICES]
+_ELEVEN_VOICE_LABELS = {v[0]: f"{v[1]} ({v[0][:6]}…)" for v in _ELEVEN_VOICES}
+
+
+class KIE_ElevenLabs_TTS:
+    """ElevenLabs multilingual v2 TTS via Kie createTask."""
+
+    CATEGORY = "KIE/Audio/ElevenLabs"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "STRING", "STRING")
+    RETURN_NAMES = ("audio", "audio_url", "task_id")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "text": ("STRING", {"multiline": True, "default": ""}),
+                "voice": (_ELEVEN_VOICE_IDS, {"default": _ELEVEN_VOICE_IDS[0]}),
+            },
+            "optional": {
+                "voice_id_override": ("STRING", {"default": "", "tooltip": "Optional raw voice ID override"}),
+                "stability": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}),
+                "similarity_boost": ("FLOAT", {"default": 0.75, "min": 0.0, "max": 1.0, "step": 0.05}),
+                "style": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05}),
+                "speed": ("FLOAT", {"default": 1.0, "min": 0.7, "max": 1.2, "step": 0.05}),
+                "log": ("BOOLEAN", {"default": True}),
+                "timeout_s": ("INT", {"default": 600, "min": 60, "max": 3600}),
+            },
+        }
+
+    def execute(
+        self,
+        text,
+        voice,
+        voice_id_override="",
+        stability=0.5,
+        similarity_boost=0.75,
+        style=0.0,
+        speed=1.0,
+        log=True,
+        timeout_s=600,
+    ):
+        vid = (voice_id_override or "").strip() or voice
+        fields = {
+            "text": text,
+            "voice": vid,
+            "stability": float(stability),
+            "similarity_boost": float(similarity_boost),
+            "style": float(style),
+            "speed": float(speed),
+        }
+        return run_kie_audio_job(
+            model="elevenlabs/text-to-speech-multilingual-v2",
+            input_fields=fields,
+            log=bool(log),
+            timeout_s=int(timeout_s),
+            label="ElevenLabs TTS",
+        )
+
+
 # ── Registration ─────────────────────────────────────────────────────────────
 NODE_CLASS_MAPPINGS = {
     "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
@@ -1148,6 +1229,7 @@ NODE_CLASS_MAPPINGS = {
     "KIE_Suno_SeparateVocals": KIE_Suno_SeparateVocals,
     "KIE_Suno_MIDI": KIE_Suno_MIDI,
     "KIE_Suno_Persona": KIE_Suno_Persona,
+    "KIE_ElevenLabs_TTS": KIE_ElevenLabs_TTS,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -1176,4 +1258,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_Suno_SeparateVocals": "KIE Suno Separate Vocals/Stems",
     "KIE_Suno_MIDI": "KIE Suno Generate MIDI",
     "KIE_Suno_Persona": "KIE Suno Generate Persona",
+    "KIE_ElevenLabs_TTS": "KIE ElevenLabs TTS Multilingual v2",
 }

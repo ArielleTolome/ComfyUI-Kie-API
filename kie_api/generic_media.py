@@ -6,6 +6,7 @@ Most KIE market models share the same lifecycle:
 from __future__ import annotations
 
 import time
+import requests
 from typing import Any, Callable
 
 import torch
@@ -26,7 +27,7 @@ from .upload import (
 )
 from .validation import _validate_image_tensor_batch, _validate_prompt
 from .video import _coerce_video_to_mp4_bytes, _download_video, _video_bytes_to_comfy_video
-from .audio import _coerce_audio_to_wav_bytes
+from .audio import _audio_bytes_to_comfy_audio, _coerce_audio_to_wav_bytes
 
 
 def _upload_image_batch(
@@ -218,3 +219,50 @@ def run_kie_video_job(
             _log(log, f"Transient error on {tag}; retry {attempt}/{attempts} after {backoff}s")
             time.sleep(backoff)
     raise RuntimeError(f"{tag} failed after retries.")
+
+
+
+def run_kie_audio_job(
+    *,
+    model: str,
+    input_fields: dict[str, Any],
+    log: bool = True,
+    poll_interval_s: float = 2.0,
+    timeout_s: int = DEFAULT_TIMEOUT_S,
+    label: str | None = None,
+) -> tuple[dict, str, str]:
+    """Run a KIE createTask that returns audio. Returns (AUDIO, audio_url, task_id)."""
+    tag = label or model
+    api_key = _load_api_key()
+    payload = {"model": model, "input": dict(input_fields)}
+    _log(log, f"Creating {tag} task...")
+    start = time.time()
+    task_id, create_text = _create_task(api_key, payload)
+    _log(log, f"createTask response (elapsed={time.time() - start:.1f}s): {create_text}")
+    record = _poll_task_until_complete(api_key, task_id, poll_interval_s, timeout_s, log, start)
+    result_urls = _extract_result_urls(record)
+    if not result_urls:
+        raise RuntimeError(f"{tag} completed with no result URLs.")
+    audio_url = result_urls[0]
+    _log(log, f"{tag} complete: downloading audio...")
+    try:
+        resp = requests.get(audio_url, timeout=180)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Failed to download audio: {exc}") from exc
+    if resp.status_code != 200:
+        raise RuntimeError(f"Failed to download audio HTTP {resp.status_code}")
+    audio = _audio_bytes_to_comfy_audio(resp.content, "tts.mp3")
+    try:
+        import torch as _torch
+        waveform = audio.get("waveform")
+        if not isinstance(waveform, _torch.Tensor):
+            waveform = _torch.as_tensor(waveform)
+        if waveform.ndim == 1:
+            waveform = waveform.unsqueeze(0)
+        if waveform.ndim == 2:
+            waveform = waveform.unsqueeze(0)
+        audio["waveform"] = waveform
+    except Exception as exc:
+        raise RuntimeError(f"Failed to normalize AUDIO: {exc}") from exc
+    _log_remaining_credits(log, record, api_key, _log)
+    return audio, audio_url, str(task_id)
