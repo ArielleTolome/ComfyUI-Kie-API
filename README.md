@@ -253,6 +253,7 @@ Related docs:
 - [`web/docs/KIE_Kling3_Motion_I2V_Spec.md`](web/docs/KIE_Kling3_Motion_I2V_Spec.md)
 
 ## Changelog
+- 2026-08-06: **v0.7.0** — KIE_Suno_Extend (extend music by audioId); V5_5 model option.
 - 2026-08-06: **v0.6.0** — Kling AI Avatar, HappyHorse Video Edit, Kling 2.1 Master T2V/I2V; Kling 3 Turbo duration 3–15s + resolution; singular media URL field handling.
 - 2026-08-06: **v0.5.0** market expansion — MiniMax H3 (T2V/I2V/R2V), Seedream 5.0 Pro/Lite, Nano Banana 2 Lite, HappyHorse 1.1, Kling 3 Turbo, Flux-2 T2I, Z-Image, Grok Imagine Upscale. Generic createTask runners in `kie_api/generic_media.py`.
 - 2026-08-06: Merged upstream Seedance 2.0 + GPT Image 2 nodes. Unified NODE_CLASS_MAPPINGS (kept Sora 2 / Seedream 3.0 / error reporter). Bumped version to 0.4.0.

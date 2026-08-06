@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-kie-api"
-version = "0.6.0"
+version = "0.7.0"
 description = "Node pack integrating Kie.ai API nodes for Nano Banana Pro, GPT Image 2, MiniMax H3, Seedream 5, HappyHorse, Kling 3 Turbo, Seedance 2.0, Gemini, Sora 2, Grok Imagine and Suno models, with helper utilities for uploads, grid slicing, prompt parsing, and API polling."
 readme = "README.md"
 requires-python = ">=3.10"

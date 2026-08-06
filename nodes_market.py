@@ -7,6 +7,7 @@ Covers high-value models from docs.kie.ai that were missing from the pack:
 from __future__ import annotations
 
 from .kie_api.generic_media import run_kie_image_job, run_kie_video_job
+from .kie_api.suno_music import MODEL_OPTIONS as SUNO_MODEL_OPTIONS, run_suno_extend
 from .kie_api.jobs import DEFAULT_TIMEOUT_S
 
 
@@ -883,6 +884,71 @@ class KIE_Kling21Master_I2V:
         return (video,)
 
 
+
+# ── Suno Extend ──────────────────────────────────────────────────────────────
+class KIE_Suno_Extend:
+    """Extend an existing Suno track by audioId (Kie /api/v1/generate/extend)."""
+
+    CATEGORY = "KIE/Audio/Suno"
+    FUNCTION = "execute"
+    RETURN_TYPES = ("AUDIO", "AUDIO", "STRING", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("audio_1", "audio_2", "record_json", "cover_1", "cover_2")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "audio_id": ("STRING", {"default": ""}),
+                "model": (list(SUNO_MODEL_OPTIONS), {"default": "V5"}),
+                "default_param_flag": ("BOOLEAN", {"default": False}),
+            },
+            "optional": {
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+                "style": ("STRING", {"default": ""}),
+                "title": ("STRING", {"default": ""}),
+                "continue_at": ("FLOAT", {"default": 60.0, "min": 0.0, "max": 600.0, "step": 0.5}),
+                "instrumental": ("BOOLEAN", {"default": False}),
+                "negative_tags": ("STRING", {"default": ""}),
+                "vocal_gender": (["", "m", "f"], {"default": ""}),
+                "poll_interval_s": ("FLOAT", {"default": 30.0, "min": 5.0, "max": 120.0}),
+                "timeout_s": ("INT", {"default": 1800, "min": 60, "max": 7200}),
+                "log": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    def execute(
+        self,
+        audio_id,
+        model,
+        default_param_flag=False,
+        prompt="",
+        style="",
+        title="",
+        continue_at=60.0,
+        instrumental=False,
+        negative_tags="",
+        vocal_gender="",
+        poll_interval_s=30.0,
+        timeout_s=1800,
+        log=True,
+    ):
+        return run_suno_extend(
+            audio_id=audio_id,
+            model=model,
+            default_param_flag=bool(default_param_flag),
+            prompt=prompt,
+            style=style,
+            title=title,
+            continue_at=float(continue_at),
+            instrumental=bool(instrumental),
+            negative_tags=negative_tags or None,
+            vocal_gender=vocal_gender or None,
+            poll_interval_s=float(poll_interval_s),
+            timeout_s=int(timeout_s),
+            log=bool(log),
+        )
+
+
 # ── Registration ─────────────────────────────────────────────────────────────
 NODE_CLASS_MAPPINGS = {
     "KIE_MiniMaxH3_T2V": KIE_MiniMaxH3_T2V,
@@ -905,6 +971,7 @@ NODE_CLASS_MAPPINGS = {
     "KIE_Flux2_T2I": KIE_Flux2_T2I,
     "KIE_ZImage_T2I": KIE_ZImage_T2I,
     "KIE_GrokImagine_Upscale": KIE_GrokImagine_Upscale,
+    "KIE_Suno_Extend": KIE_Suno_Extend,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -928,4 +995,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "KIE_Flux2_T2I": "KIE Flux-2 Text-to-Image",
     "KIE_ZImage_T2I": "KIE Z-Image Text-to-Image",
     "KIE_GrokImagine_Upscale": "KIE Grok Imagine Upscale 1080p",
+    "KIE_Suno_Extend": "KIE Suno Extend Music",
 }

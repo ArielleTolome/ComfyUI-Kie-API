@@ -18,7 +18,7 @@ from .log import _log
 
 GENERATE_URL = "https://api.kie.ai/api/v1/generate"
 RECORD_INFO_URL = "https://api.kie.ai/api/v1/generate/record-info"
-MODEL_OPTIONS = ["V4", "V4_5", "V4_5PLUS", "V4_5ALL", "V5"]
+MODEL_OPTIONS = ["V4", "V4_5", "V4_5PLUS", "V4_5ALL", "V5", "V5_5"]
 VOCAL_GENDER_OPTIONS = ["m", "f"]
 POLLABLE_STATES = {"PENDING", "TEXT_SUCCESS", "FIRST_SUCCESS"}
 SUCCESS_STATE = "SUCCESS"
@@ -373,5 +373,138 @@ def run_suno_generate(
         image_tensor_2 = _image_bytes_to_tensor(image_bytes_2)
     except Exception as exc:
         raise RuntimeError(f"Failed to download cover image: {exc}") from exc
+
+    return audio_output_1, audio_output_2, _format_record_for_output(record), image_tensor_1, image_tensor_2
+
+
+
+EXTEND_URL = "https://api.kie.ai/api/v1/generate/extend"
+
+
+def run_suno_extend(
+    *,
+    audio_id: str,
+    model: str,
+    default_param_flag: bool = False,
+    prompt: str = "",
+    style: str = "",
+    title: str = "",
+    continue_at: float = 0.0,
+    instrumental: bool = False,
+    negative_tags: str | None = None,
+    vocal_gender: str | None = None,
+    poll_interval_s: float = 30.0,
+    timeout_s: int = 1800,
+    log: bool = True,
+) -> tuple[dict, dict, str, torch.Tensor, torch.Tensor]:
+    """Extend an existing Suno track by audioId. Same return shape as run_suno_generate."""
+    if model not in MODEL_OPTIONS:
+        raise RuntimeError("Invalid model. Use the pinned enum options.")
+    audio_id = (audio_id or "").strip()
+    if not audio_id:
+        raise RuntimeError("audio_id is required for Suno extend.")
+
+    callback_url = "https://example.com/kie-suno-callback"
+    payload: dict[str, Any] = {
+        "defaultParamFlag": bool(default_param_flag),
+        "audioId": audio_id,
+        "model": model,
+        "callBackUrl": callback_url,
+    }
+
+    if default_param_flag:
+        prompt_text = (prompt or "").strip()
+        style_text = (style or "").strip()
+        title_text = (title or "").strip()
+        if continue_at is None or float(continue_at) <= 0:
+            raise RuntimeError("continue_at must be > 0 when default_param_flag is true.")
+        if not style_text or not title_text:
+            raise RuntimeError("style and title are required when default_param_flag is true.")
+        if not instrumental and not prompt_text:
+            raise RuntimeError("prompt is required when default_param_flag is true and instrumental is false.")
+        _validate_length("prompt", prompt_text, _max_prompt_len(model))
+        _validate_length("style", style_text, _max_style_len(model))
+        _validate_length("title", title_text, 100)
+        payload["continueAt"] = float(continue_at)
+        payload["style"] = style_text
+        payload["title"] = title_text
+        if prompt_text:
+            payload["prompt"] = prompt_text
+        payload["instrumental"] = bool(instrumental)
+        if negative_tags:
+            payload["negativeTags"] = negative_tags
+        if vocal_gender:
+            if vocal_gender not in VOCAL_GENDER_OPTIONS:
+                raise RuntimeError("vocal_gender must be 'm' or 'f'.")
+            payload["vocalGender"] = vocal_gender
+
+    api_key = _load_api_key()
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    try:
+        response = requests.post(EXTEND_URL, headers=headers, json=payload, timeout=60)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Failed to call Suno extend endpoint: {exc}") from exc
+
+    if response.status_code == 429 or response.status_code >= 500:
+        raise TransientKieError(
+            f"extend returned HTTP {response.status_code}: {response.text}",
+            status_code=response.status_code,
+        )
+    try:
+        payload_json: Any = response.json()
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("extend endpoint did not return valid JSON.") from exc
+    if payload_json.get("code") != 200:
+        message = payload_json.get("msg") or payload_json.get("message")
+        raise RuntimeError(f"extend endpoint returned error code {payload_json.get('code')}: {message}")
+
+    task_id = (payload_json.get("data") or {}).get("taskId")
+    if not task_id:
+        raise RuntimeError("extend endpoint did not return a taskId.")
+    _log(log, f"Suno extend task created: {task_id} (model={model}, audioId={audio_id})")
+
+    record = _poll_music_until_complete(
+        api_key, task_id, poll_interval_s=poll_interval_s, timeout_s=timeout_s, log=log
+    )
+    audio_urls = _extract_audio_urls(record)
+    if len(audio_urls) < 2:
+        # some extend responses may return 1 track — pad with first
+        if len(audio_urls) == 1:
+            audio_urls = [audio_urls[0], audio_urls[0]]
+        else:
+            raise RuntimeError("Expected audio_url entries in extend record-info response.")
+    try:
+        response_1 = requests.get(audio_urls[0], timeout=180)
+        response_2 = requests.get(audio_urls[1], timeout=180)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Failed to download extended audio: {exc}") from exc
+    if response_1.status_code != 200 or response_2.status_code != 200:
+        raise RuntimeError("Failed to download extended audio files.")
+
+    audio_output_1 = _audio_bytes_to_comfy_audio(response_1.content, "audio_1.mp3")
+    audio_output_2 = _audio_bytes_to_comfy_audio(response_2.content, "audio_2.mp3")
+    try:
+        import torch as _torch
+        for audio_output in (audio_output_1, audio_output_2):
+            waveform = audio_output.get("waveform")
+            if not isinstance(waveform, _torch.Tensor):
+                waveform = _torch.as_tensor(waveform)
+            if waveform.ndim == 1:
+                waveform = waveform.unsqueeze(0)
+            if waveform.ndim == 2:
+                waveform = waveform.unsqueeze(0)
+            audio_output["waveform"] = waveform
+    except Exception as exc:
+        raise RuntimeError(f"Failed to normalize audio waveform for ComfyUI: {exc}") from exc
+
+    image_urls = _extract_image_urls(record)
+    if len(image_urls) < 2:
+        # synthesize blank covers if missing
+        blank = torch.zeros((1, 64, 64, 3), dtype=torch.float32)
+        image_tensor_1 = blank
+        image_tensor_2 = blank.clone()
+    else:
+        image_tensor_1 = _image_bytes_to_tensor(_download_image(image_urls[0]))
+        image_tensor_2 = _image_bytes_to_tensor(_download_image(image_urls[1]))
 
     return audio_output_1, audio_output_2, _format_record_for_output(record), image_tensor_1, image_tensor_2
