@@ -77,6 +77,7 @@ GRID INTERPRETATION (MANDATORY)
 OUTPUT REQUIREMENTS
 
 - Output ONE flat JSON object only.
+- Do not output markdown code blocks (e.g. no ```json).
 - No commentary.
 - No metadata.
 - No explanations.
