@@ -77,6 +77,7 @@ GRID INTERPRETATION (MANDATORY)
 OUTPUT REQUIREMENTS
 
 - Output ONE flat JSON object only.
+- Do NOT use markdown formatting (no ```json or ``` blocks).
 - No commentary.
 - No metadata.
 - No explanations.
@@ -410,6 +411,7 @@ OUTPUT CONTRACT (STRICT)
   "prompt_4": "WAN I2V prompt paragraph"
 }
 
+No markdown code blocks (e.g. ```json or ```).
 No arrays.
 No nested objects.
 No extra text.
