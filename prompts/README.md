@@ -2,7 +2,13 @@
 
 Put your system prompt templates in subfolders as `.txt` files:
 - Image prompts go in `prompts/images/`
+  - `grid_visual_director.txt`
+  - `image_grid_storyboard.txt`
 - Video prompts go in `prompts/videos/`
+  - `wan_i2v_grid_story_director.txt`
+  - `final_expense_ad_creative.txt`
+  - `video_prompt_expander.txt`
+  - `character_extraction_prompt.txt`
 
 Each template file must include:
 - A `name:` line for the dropdown label
