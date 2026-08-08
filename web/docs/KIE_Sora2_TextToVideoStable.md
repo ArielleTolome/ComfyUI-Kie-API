@@ -16,3 +16,10 @@ Generate a short video clip from a prompt using Sora 2 (stable endpoint).
 
 ## Outputs
 - **VIDEO**: The generated video file.
+
+## Pricing
+- Sora 2: 30 credits ($0.15) for 10s and 35 credits ($0.175) for 15s, with audio and no watermark.
+- Sora 2 Stable: 20 credits ($0.10) for 10s and 30 credits ($0.15) for 15s.
+- Watermark Remover: 3 credits ($0.015) per use.
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

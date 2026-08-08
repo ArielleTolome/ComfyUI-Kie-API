@@ -40,3 +40,9 @@ ByteDance’s rapid Seedance V1 Pro image-to-video model.
 
 ## Debugging
 Visit https://kie.ai/logs to monitor job progress or retrieve outputs if the node times out.
+
+## Pricing
+- 720P: 16 credits ($0.080) for 5s / 36 credits ($0.180) for 10s
+- 1080P: 36 credits ($0.180) for 5s / 72 credits ($0.360) for 10s
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

@@ -19,3 +19,12 @@ Generate an image from one or more input images using Flux 2 Pro or Flux 2 Flex.
 - Validates prompt length and image tensor shape.
 - Uploads up to 8 images and passes their URLs in `input_urls`.
 - Polls the task until completion, then downloads and decodes the output image.
+
+## Pricing
+- Flex (1K): 5 credits ($0.025)
+- Flex (2K): 7 credits ($0.035)
+- Pro (1K): 14 credits ($0.07)
+- Pro (2K): 24 credits ($0.12)
+*(Reference images do not cost extra.)*
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

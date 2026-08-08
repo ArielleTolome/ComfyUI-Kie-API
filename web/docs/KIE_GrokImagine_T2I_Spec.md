@@ -89,3 +89,10 @@ Output behavior:
 - `callBackUrl` should stay transport-level and does not need to be exposed in the first ComfyUI node pass.
 - This node is a natural upstream source for Grok I2V chaining.
 - The docs do not state how many images are returned per task, but Grok I2V expects `task_id + index` against a prior Grok image-generation task, so keeping `task_id` visible is important.
+
+## Pricing
+- Image Generation: 4 credits ($0.02) per generation (2 images)
+- Video Generation (480p): 1.6 credits per second
+- Video Generation (720p): 3 credits per second
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

@@ -100,3 +100,10 @@ This fits the same helper pattern already used by Kling and Seedance text-to-vid
 - `callBackUrl` should stay transport-level and does not need to be exposed in the first ComfyUI node pass.
 - Internal polling defaults can follow the current async video node pattern in this repo.
 - The provided callback success example uses a `.jpg` URL in `resultUrls`, which conflicts with the endpoint type. Treat that as a documentation inconsistency unless live API behavior proves otherwise.
+
+## Pricing
+- Image Generation: 4 credits ($0.02) per generation (2 images)
+- Video Generation (480p): 1.6 credits per second
+- Video Generation (720p): 3 credits per second
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

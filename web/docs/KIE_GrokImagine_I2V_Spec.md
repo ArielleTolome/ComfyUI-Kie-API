@@ -147,3 +147,10 @@ Recommended validation behavior:
 - For that reason, the first implementation should not expose `task_id` as a chained output from the I2V node itself.
 - The provided request example includes `image_urls` and `index` together. That conflicts with the written rule that `index` only applies to `task_id`, so the written rule should be treated as the safer contract.
 - The provided callback success example uses a `.jpg` URL in `resultUrls`, which conflicts with the endpoint type. Treat that as a documentation inconsistency unless live API behavior proves otherwise.
+
+## Pricing
+- Image Generation: 4 credits ($0.02) per generation (2 images)
+- Video Generation (480p): 1.6 credits per second
+- Video Generation (720p): 3 credits per second
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

@@ -50,3 +50,10 @@ Resolution: 480p
 - All enum inputs are validated before the task is submitted.
 - This node uses internal defaults for polling, retries, and timeout handling.
 - The KIE callback example for this endpoint appears to show a `.jpg` URL in `resultUrls`; this node treats the endpoint as video and downloads the first result as VIDEO output.
+
+## Pricing
+- Image Generation: 4 credits ($0.02) per generation (2 images)
+- Video Generation (480p): 1.6 credits per second
+- Video Generation (720p): 3 credits per second
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

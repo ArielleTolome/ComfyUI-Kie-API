@@ -14,3 +14,8 @@ Generate an image from a text prompt using Seedream 4.5.
 ## Notes
 - This node is text-to-image only (no image input required).
 - Polling and timeout are handled internally by shared helpers.
+
+## Pricing
+- 6.5 credits ($0.0325) per image
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

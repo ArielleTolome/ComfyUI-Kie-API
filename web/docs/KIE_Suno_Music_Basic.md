@@ -27,3 +27,12 @@ Optional:
 - Custom mode requirements:
   - Instrumental: `style` + `title`
   - Non-instrumental: `style` + `title` + `prompt`
+
+## Pricing
+- Generate Music: 12 credits ($0.06) per request
+- Extend Music: 12 credits ($0.06) per request
+- Generate Sounds: 2.5 credits ($0.0125) per request
+- Create Music Video: 2 credits ($0.01) per request
+- Separate Vocals: 10 credits ($0.05) per request
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

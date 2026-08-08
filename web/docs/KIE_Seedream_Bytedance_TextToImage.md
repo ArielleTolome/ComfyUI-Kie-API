@@ -54,3 +54,8 @@ This is a newer model tier than Seedream 4.5 with a different parameter set. Use
 - Model path: `bytedance/seedream`
 - Endpoint: `POST https://api.kie.ai/api/v1/jobs/createTask`
 - Kie.ai page: https://kie.ai/seedream
+
+## Pricing
+- 3.5 credits ($0.0175) per image
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*

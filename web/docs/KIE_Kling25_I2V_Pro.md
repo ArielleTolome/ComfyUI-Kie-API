@@ -18,3 +18,9 @@ Generate a short video clip from a prompt and a required first image, with an op
 ## Troubleshooting
 - If a job stalls or fails, check https://kie.ai/logs.
 - This node uses internal defaults for polling/retries/timeouts (not exposed in the UI).
+
+## Pricing
+- 42 credits ($0.21) per 5s video
+- 84 credits ($0.42) per 10s video
+
+*1 credit ≈ $0.005 USD. High-tier top-ups include +10% bonus credits.*
