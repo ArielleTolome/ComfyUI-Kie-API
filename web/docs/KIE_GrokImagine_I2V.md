@@ -32,6 +32,10 @@ Generate a short video clip from either one uploaded external image or a Grok-ge
 
 ---
 
+## Pricing
+6s 480p: 10 credits ($0.05) | 720p: 20 credits ($0.10)
+10s 480p: 20 credits ($0.10) | 720p: 30 credits ($0.15)
+
 ## Output
 
 - **VIDEO**

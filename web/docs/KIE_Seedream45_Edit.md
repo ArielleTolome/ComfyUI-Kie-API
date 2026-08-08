@@ -9,7 +9,10 @@ Edit an input image (or batch of images) using Seedream 4.5.
 - **quality** (COMBO, optional): `basic`, `high` (default: `basic`).
 - **log** (BOOLEAN, optional): Enable helper logging (default: `true`).
 
-### Outputs
+### Pricing
+Seedream V4.5: 6.5 credits per image (~$0.032)
+
+## Outputs
 - **IMAGE**: ComfyUI image tensor (BHWC float32, 0..1).
 
 ### Helper behavior

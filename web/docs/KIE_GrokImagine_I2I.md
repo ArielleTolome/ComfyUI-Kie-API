@@ -7,6 +7,9 @@ Generate one or more images from a source image using Grok Imagine.
 - `prompt` (STRING, optional): Edit/style prompt text. Max length: `390000`.
 - `log` (BOOLEAN, optional): Enable helper logging (default: `true`).
 
+## Pricing
+4 credits ($0.02) for 6 images (Standard) / 5 credits ($0.025) for 4 images (Quality)
+
 ## Outputs
 - `image` (IMAGE): ComfyUI image batch (BHWC float32, 0..1).
 - `task_id` (STRING): KIE task id from `createTask`, for chaining into Grok I2V.

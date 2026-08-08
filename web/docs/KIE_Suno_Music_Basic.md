@@ -15,6 +15,9 @@ Optional:
 - **vocal_gender** (COMBO): `male` or `female` (custom mode only).
 - **log** (BOOLEAN): Enable console logging.
 
+## Pricing
+Generate Music: 12 credits per request (≈ $0.06)
+
 ## Outputs
 - **audio_1** (AUDIO): Generated audio 1.
 - **audio_2** (AUDIO): Generated audio 2.

@@ -74,5 +74,10 @@ Generate Kling 3.0 videos in single-shot or multi-shot mode.
 - Kling 3.0 usage cost is tied to generated duration.
 - In multi-shot mode, cost follows the computed total shot duration (max 15s).
 
+## Pricing
+Standard: no-audio 14 credits ($0.07)/s; with audio 20 credits ($0.1)/s;
+Pro: no-audio 18 credits ($0.09)/s; with audio 27 credits ($0.135)/s
+4K: no/with audio 67 credits ($0.335)/s
+
 ## Output
 - `VIDEO`: SaveVideo-compatible ComfyUI video output.

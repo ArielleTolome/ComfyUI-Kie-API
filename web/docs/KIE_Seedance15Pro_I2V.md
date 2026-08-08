@@ -12,6 +12,11 @@ Generate video from a prompt using Seedance 1.5 Pro, with optional reference ima
 - `generate_audio` (BOOLEAN, optional): Enable audio generation.
 - `log` (BOOLEAN, optional): Enable helper logging (default: `true`).
 
+## Pricing
+480P: 4s 7-14 credits ($0.035-$0.07); 8s 14-28 credits ($0.07-$0.14); 12s 19-38 credits ($0.095-$0.19)
+720P: 4s 14-28 credits ($0.07-$0.14); 8s 28-56 credits ($0.14-$0.28); 12s 42-84 credits ($0.21-$0.42)
+1080P: 4s 30-60 credits ($0.15-$0.30); 8s 60-120 credits ($0.30-$0.60); 12s 90-180 credits ($0.45-$0.90)
+
 ## Outputs
 - `video` (VIDEO): SaveVideo-compatible ComfyUI video output.
 

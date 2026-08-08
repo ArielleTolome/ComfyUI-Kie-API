@@ -16,5 +16,8 @@ Extracts a reusable character from an existing Sora 2 video and registers it as 
 - **retry_backoff_s**: Seconds to wait before retrying (default: 3.0).
 - **log**: Enable detailed logging to the ComfyUI console.
 
+## Pricing
+Price currently unavailable (Refer to kie.ai)
+
 ## Outputs
 - **character_handle**: The @username for use in downstream prompts (STRING).

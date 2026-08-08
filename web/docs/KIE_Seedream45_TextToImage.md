@@ -8,6 +8,9 @@ Generate an image from a text prompt using Seedream 4.5.
 - `quality` (COMBO, optional): `basic`, `high` (default: `basic`).
 - `log` (BOOLEAN, optional): Enable helper logging (default: `true`).
 
+## Pricing
+Seedream V4.5: 6.5 credits per image (~$0.032)
+
 ## Outputs
 - `image` (IMAGE): ComfyUI image tensor (BHWC float32, 0..1).
 

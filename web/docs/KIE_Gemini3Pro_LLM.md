@@ -35,6 +35,9 @@ Generate text using Gemini 2.5/3 (Pro/Flash). This node is experimental.
 - **Response Format JSON (text box)**: Raw JSON schema definition (advanced).
 - **Log (toggle)**: Emits upload and completion messages to the console.
 
+## Pricing
+Input 100 credits / 1M tokens (≈ $0.50), Output 700 credits / 1M tokens (≈ $3.50)
+
 ## Outputs
 - **STRING**: Assistant response text.
 - **STRING**: Reasoning text (empty if include_thoughts is false).

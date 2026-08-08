@@ -17,6 +17,9 @@ Optional:
 - **audio_weight** (FLOAT): 0..1
 - **log** (BOOLEAN): Enable console logging.
 
+## Pricing
+Generate Music: 12 credits per request (≈ $0.06)
+
 ## Outputs
 - **audio_1** (AUDIO): Generated audio 1.
 - **audio_2** (AUDIO): Generated audio 2.

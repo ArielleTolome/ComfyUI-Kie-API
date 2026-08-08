@@ -12,6 +12,9 @@ Generate a short video clip from a prompt and a required first image, with an op
 - cfg_scale (FLOAT, default: 0.5): Guidance scale from 0.0 to 1.0.
 - log (BOOLEAN, default: true): Enable KIE console logs.
 
+## Pricing
+Price currently unavailable (Refer to kie.ai)
+
 ## Outputs
 - video (VIDEO): ComfyUI video output referencing a temporary .mp4 file.
 

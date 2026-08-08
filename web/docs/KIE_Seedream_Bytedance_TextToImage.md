@@ -32,6 +32,9 @@ This is a newer model tier than Seedream 4.5 with a different parameter set. Use
 
 ---
 
+## Pricing
+Seedream V4: 5 credits per image (~$0.025)
+
 ## Outputs
 
 | Name | Type | Description |
